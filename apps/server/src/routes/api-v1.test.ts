@@ -6,7 +6,7 @@ import {
 } from "@07-YT-Nonsense-blocker-extension/db/schema/tags";
 import { MAX_ACTIVE_VOTES_MESSAGE } from "@07-YT-Nonsense-blocker-extension/db/repos/votes";
 import { afterEach, describe, expect, it } from "bun:test";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
 import app from "../index";
@@ -227,6 +227,53 @@ describe("input validation (write endpoints return 400, never 5xx)", () => {
     const res = await apiV1.request("/getMyVotes?videoID=vid_x");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ myVotes: [] });
+  });
+});
+
+describe("trust tiers — weight snapshotted at vote time", () => {
+  async function weightOf(voterId: string, videoID: string, tagType: string) {
+    const [row] = await db
+      .select({ weightApplied: tagVotes.weightApplied })
+      .from(tagVotes)
+      .where(
+        and(
+          eq(tagVotes.voterId, voterId),
+          eq(tagVotes.videoId, videoID),
+          eq(tagVotes.tagType, tagType),
+        ),
+      );
+    return row?.weightApplied;
+  }
+
+  it("a brand-new anonymous voter votes at Tier 0 (weight 1)", async () => {
+    const voter = mkVoter("fresh");
+    const video = mkVideo("vid_fresh");
+    await submit(voter, video, "misleading_context");
+    expect(await weightOf(voter, video, "misleading_context")).toBe(1);
+  });
+
+  it("promotes to Tier 1 (weight 10) once age > 7d AND accurate votes >= 15", async () => {
+    const voter = mkVoter("promote");
+    const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    await db
+      .insert(voters)
+      .values({ voterId: voter, createdAt: tenDaysAgo })
+      .onConflictDoUpdate({
+        target: voters.voterId,
+        set: { createdAt: tenDaysAgo },
+      });
+
+    // 15 accurate votes: each solo on its own video → that tag's P_t = 1.0 (>0.30).
+    // These are all cast at Tier 0 (weight 1), since promotion needs 15 first.
+    for (let i = 0; i < 15; i++) {
+      const video = mkVideo(`vid_prom_${i}`);
+      expect((await submit(voter, video, "misleading_context")).status).toBe(200);
+    }
+
+    // The next vote, on a fresh video, now snapshots the Tier-1 weight.
+    const target = mkVideo("vid_prom_final");
+    await submit(voter, target, "ai_voice_clone");
+    expect(await weightOf(voter, target, "ai_voice_clone")).toBe(10);
   });
 });
 
