@@ -1,0 +1,327 @@
+import { tagsForCategory } from "@07-YT-Nonsense-blocker-extension/tags";
+
+import {
+  getMyVotes,
+  getVideoTags,
+  removeTagVote,
+  submitTagVote,
+  type VideoTag,
+} from "./api";
+import { labelForTag } from "./tags";
+
+// The inline on-page widget: a row of community pills with a "+ Add context"
+// button next to them, plus an expandable native tag selector for voting. All
+// colors inherit YouTube's themed text color so it reads in dark and light.
+
+const WIDGET_ID = "nsb-widget";
+const STYLE_ELEMENT_ID = "nsb-widget-styles";
+const TITLE_WAIT_TIMEOUT_MS = 5000;
+
+const TITLE_SELECTOR =
+  "ytd-watch-metadata #title h1, h1.ytd-watch-metadata, #title h1.ytd-watch-metadata";
+
+// Neutral, translucent grey works on both themes; text color is inherited (never
+// hard-coded) so it follows YouTube's dark/light theme. Selected chips use
+// YouTube's call-to-action blue, which is legible on both.
+const WIDGET_STYLES = `
+  #${WIDGET_ID} {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 8px 0 4px;
+    font-family: "Roboto", "Arial", sans-serif;
+    animation: nsb-fade-in 220ms ease-out;
+  }
+  #${WIDGET_ID} .nsb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  #${WIDGET_ID} .nsb-pill,
+  #${WIDGET_ID} .nsb-add,
+  #${WIDGET_ID} .nsb-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    font-size: 1.3rem;
+    line-height: 1.6rem;
+    font-weight: 500;
+    color: inherit;
+    font-family: inherit;
+  }
+  #${WIDGET_ID} .nsb-pill {
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.16);
+  }
+  #${WIDGET_ID} .nsb-add,
+  #${WIDGET_ID} .nsb-tag {
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid rgba(128, 128, 128, 0.4);
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  #${WIDGET_ID} .nsb-add:hover:not(:disabled),
+  #${WIDGET_ID} .nsb-tag:hover:not(:disabled) {
+    background: rgba(128, 128, 128, 0.16);
+  }
+  #${WIDGET_ID} .nsb-tag[aria-pressed="true"] {
+    background: #065fd4;
+    border-color: transparent;
+    color: #fff;
+  }
+  #${WIDGET_ID} .nsb-tag:disabled,
+  #${WIDGET_ID} .nsb-add:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  #${WIDGET_ID} .nsb-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(128, 128, 128, 0.12);
+    max-width: 640px;
+  }
+  #${WIDGET_ID} .nsb-group-title {
+    font-size: 1.1rem;
+    font-weight: 500;
+    opacity: 0.7;
+  }
+  #${WIDGET_ID} .nsb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #${WIDGET_ID} .nsb-msg {
+    font-size: 1.2rem;
+    line-height: 1.5;
+    opacity: 0.9;
+  }
+  #${WIDGET_ID} .nsb-icon { opacity: 0.85; }
+  @keyframes nsb-fade-in {
+    from { opacity: 0; transform: translateY(-2px); }
+    to { opacity: 1; transform: none; }
+  }
+`;
+
+interface WidgetContext {
+  videoId: string;
+  category: string | undefined;
+  anchor: HTMLElement;
+  communityTags: VideoTag[];
+  myVotes: Set<string>;
+  panelOpen: boolean;
+  busy: boolean;
+  message: string | undefined;
+}
+
+let context: WidgetContext | null = null;
+
+function ensureStylesInjected(): void {
+  if (document.getElementById(STYLE_ELEMENT_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ELEMENT_ID;
+  style.textContent = WIDGET_STYLES;
+  document.head.appendChild(style);
+}
+
+export function removeWidget(): void {
+  document.getElementById(WIDGET_ID)?.remove();
+  context = null;
+}
+
+export function getTitleElement(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(TITLE_SELECTOR);
+}
+
+// The title renders asynchronously on SPA navigation, so wait for it to appear.
+export function waitForTitleElement(
+  timeoutMs: number = TITLE_WAIT_TIMEOUT_MS,
+): Promise<HTMLElement | null> {
+  const existing = getTitleElement();
+  if (existing) return Promise.resolve(existing);
+
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => {
+      const element = getTitleElement();
+      if (!element) return;
+      observer.disconnect();
+      clearTimeout(timer);
+      resolve(element);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    const timer = setTimeout(() => {
+      observer.disconnect();
+      resolve(getTitleElement());
+    }, timeoutMs);
+  });
+}
+
+// --- interactions ----------------------------------------------------------
+
+async function toggleTag(tagType: string): Promise<void> {
+  if (!context || context.busy) return;
+  context.busy = true;
+  render();
+
+  const videoId = context.videoId;
+  const result = context.myVotes.has(tagType)
+    ? await removeTagVote(videoId, tagType)
+    : await submitTagVote(videoId, tagType);
+
+  // Bail if navigation swapped the widget out while the request was in flight.
+  if (!context || context.videoId !== videoId) return;
+
+  context.busy = false;
+  context.message = result.ok ? undefined : result.error;
+  await refreshData();
+}
+
+function togglePanel(): void {
+  if (!context) return;
+  context.panelOpen = !context.panelOpen;
+  context.message = undefined;
+  render();
+}
+
+// --- rendering -------------------------------------------------------------
+
+function iconSpan(): HTMLElement {
+  const icon = document.createElement("span");
+  icon.className = "nsb-icon";
+  icon.textContent = "ⓘ"; // ⓘ
+  return icon;
+}
+
+function communityPill(tag: VideoTag): HTMLElement {
+  const pill = document.createElement("span");
+  pill.className = "nsb-pill";
+  pill.title = "Community-verified context";
+  const label = document.createElement("span");
+  label.textContent = labelForTag(tag.tagType);
+  pill.append(iconSpan(), label);
+  return pill;
+}
+
+function addButton(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.className = "nsb-add";
+  button.type = "button";
+  button.disabled = context?.busy ?? false;
+  button.textContent = context?.panelOpen ? "✕ Close" : "＋ Add context";
+  button.addEventListener("click", () => togglePanel());
+  return button;
+}
+
+function tagChip(tagType: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.className = "nsb-tag";
+  button.type = "button";
+  button.textContent = labelForTag(tagType);
+  button.setAttribute(
+    "aria-pressed",
+    String(context?.myVotes.has(tagType) ?? false),
+  );
+  button.disabled = context?.busy ?? false;
+  button.addEventListener("click", () => void toggleTag(tagType));
+  return button;
+}
+
+function chipGroup(title: string, tags: string[]): HTMLElement {
+  const group = document.createElement("div");
+
+  const heading = document.createElement("div");
+  heading.className = "nsb-group-title";
+  heading.textContent = title;
+
+  const chips = document.createElement("div");
+  chips.className = "nsb-chips";
+  for (const tag of tags) chips.appendChild(tagChip(tag));
+
+  group.append(heading, chips);
+  return group;
+}
+
+function panel(): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.className = "nsb-panel";
+
+  const { top, rest } = tagsForCategory(context?.category);
+  if (top.length > 0) {
+    wrapper.appendChild(chipGroup("Most relevant", top));
+    wrapper.appendChild(chipGroup("Other", rest));
+  } else {
+    wrapper.appendChild(chipGroup("Tag this video (max 2)", rest));
+  }
+
+  if (context?.message) {
+    const message = document.createElement("div");
+    message.className = "nsb-msg";
+    message.textContent = context.message;
+    wrapper.appendChild(message);
+  }
+
+  return wrapper;
+}
+
+function render(): void {
+  if (!context) return;
+  ensureStylesInjected();
+
+  const container = document.createElement("div");
+  container.id = WIDGET_ID;
+
+  const row = document.createElement("div");
+  row.className = "nsb-row";
+  for (const tag of context.communityTags) {
+    row.appendChild(communityPill(tag));
+  }
+  row.appendChild(addButton());
+  container.appendChild(row);
+
+  if (context.panelOpen) {
+    container.appendChild(panel());
+  }
+
+  document.getElementById(WIDGET_ID)?.remove();
+  context.anchor.insertAdjacentElement("afterend", container);
+}
+
+async function refreshData(): Promise<void> {
+  if (!context) return;
+  const videoId = context.videoId;
+
+  const [communityTags, myVotes] = await Promise.all([
+    getVideoTags(videoId),
+    getMyVotes(videoId),
+  ]);
+  if (!context || context.videoId !== videoId) return; // superseded
+
+  context.communityTags = communityTags;
+  context.myVotes = new Set(myVotes);
+  render();
+}
+
+// Mounts the widget below `anchor` for `videoId`, fetching its data.
+export async function mountWidget(
+  anchor: HTMLElement,
+  videoId: string,
+  category: string | undefined,
+): Promise<void> {
+  context = {
+    videoId,
+    category,
+    anchor,
+    communityTags: [],
+    myVotes: new Set(),
+    panelOpen: false,
+    busy: false,
+    message: undefined,
+  };
+  await refreshData();
+}

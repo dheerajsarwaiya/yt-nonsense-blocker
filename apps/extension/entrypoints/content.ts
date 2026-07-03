@@ -1,11 +1,10 @@
 import { browser } from "wxt/browser";
 
-import { getVideoTags } from "../utils/api";
 import {
   isGetVideoContextMessage,
   type VideoContext,
 } from "../utils/messages";
-import { injectPills, removePills, waitForTitleElement } from "../utils/pills";
+import { mountWidget, removeWidget, waitForTitleElement } from "../utils/widget";
 
 // Monotonic token so a slow render from a previous video can't overwrite the
 // current one (SPA navigation can fire faster than the API + DOM settle).
@@ -17,7 +16,7 @@ function getVideoIdFromUrl(): string | null {
 }
 
 // Best-effort YouTube category from the page's genre meta tag (e.g. "Music",
-// "Sports", "News & Politics"). Used by the popup to float the relevant tag group.
+// "Sports", "News & Politics"). Floats the relevant tag group in the selector.
 function getVideoCategory(): string | undefined {
   const genre = document.querySelector<HTMLMetaElement>(
     'meta[itemprop="genre"]',
@@ -25,27 +24,27 @@ function getVideoCategory(): string | undefined {
   return genre?.content || undefined;
 }
 
-async function renderPills(): Promise<void> {
+async function renderWidget(): Promise<void> {
   const generation = ++renderGeneration;
   try {
-    removePills();
+    removeWidget();
 
     const videoId = getVideoIdFromUrl();
     if (!videoId) return;
 
-    const tags = await getVideoTags(videoId);
-    if (generation !== renderGeneration) return; // superseded by a newer nav
-    if (tags.length === 0) return;
-
     const titleElement = await waitForTitleElement();
-    if (generation !== renderGeneration) return;
-    // Bail if navigation moved us to a different video while we waited.
+    if (generation !== renderGeneration) return; // superseded by a newer nav
     if (!titleElement || getVideoIdFromUrl() !== videoId) return;
 
-    injectPills(titleElement, tags);
+    await mountWidget(titleElement, videoId, getVideoCategory());
+
+    // If navigation moved on while the widget was mounting, tear it down.
+    if (generation !== renderGeneration || getVideoIdFromUrl() !== videoId) {
+      removeWidget();
+    }
   } catch {
     // Fail-silent: never throw into YouTube or log to the user's console.
-    removePills();
+    removeWidget();
   }
 }
 
@@ -53,13 +52,13 @@ export default defineContentScript({
   matches: ["*://*.youtube.com/watch*"],
   runAt: "document_idle",
   main() {
-    void renderPills();
+    void renderWidget();
     // YouTube is a SPA; watch→watch transitions fire this instead of a reload.
     document.addEventListener("yt-navigate-finish", () => {
-      void renderPills();
+      void renderWidget();
     });
 
-    // Answer the popup's request for the current video id + category.
+    // Still answer the popup's request (the popup remains as a secondary path).
     browser.runtime.onMessage.addListener((message: unknown) => {
       if (!isGetVideoContextMessage(message)) return undefined;
       const context: VideoContext = {
