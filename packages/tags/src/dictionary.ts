@@ -35,6 +35,30 @@ export const TAG_TYPES = [...ALL_CATEGORY_TAGS, ...COMMON_TAGS] as const;
 
 export type TagType = (typeof TAG_TYPES)[number];
 
+// Human-readable labels for the tags, co-located with the dictionary so adding a
+// tag above is a compile error until you add its label here (Record<TagType> is
+// exhaustive). This is the single place to define a tag and its display name.
+export const TAG_LABELS: Record<TagType, string> = {
+  misleading_context: "Misleading Context",
+  ai_voice_clone: "AI Voice Clone",
+  fabricated_event: "Fabricated Event",
+  ai_simulated_match: "AI Simulated Match",
+  fake_highlights: "Fake Highlights",
+  clickbait_title: "Clickbait Title",
+  generative_ai_slop: "Generative AI Slop",
+  deepfake_scam: "Deepfake Scam",
+};
+
+// Falls back to a title-cased id for any value not in the dictionary.
+export function labelForTag(tagType: string): string {
+  const known = (TAG_LABELS as Record<string, string>)[tagType];
+  if (known) return known;
+  return tagType
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 // Reusable boundary validator — the server parses `tagType` through this one
 // helper rather than re-checking membership ad hoc (CLEAN_CODE §13/§16a).
 export const tagTypeSchema = z.enum(TAG_TYPES);

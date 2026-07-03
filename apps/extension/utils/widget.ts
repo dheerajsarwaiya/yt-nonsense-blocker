@@ -1,4 +1,7 @@
-import { tagsForCategory } from "@07-YT-Nonsense-blocker-extension/tags";
+import {
+  labelForTag,
+  tagsForCategory,
+} from "@07-YT-Nonsense-blocker-extension/tags";
 
 import {
   getMyVotes,
@@ -7,7 +10,6 @@ import {
   submitTagVote,
   type VideoTag,
 } from "./api";
-import { labelForTag } from "./tags";
 
 // The inline on-page widget: a row of community pills with a "+ Add context"
 // button next to them, plus an expandable native tag selector for voting. All
