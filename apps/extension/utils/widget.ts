@@ -34,9 +34,20 @@ const WIDGET_STYLES = `
   }
   #${WIDGET_ID} .nsb-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #${WIDGET_ID} .nsb-row::-webkit-scrollbar { display: none; }
+  #${WIDGET_ID} .nsb-row > * { flex: 0 0 auto; }
+  #${WIDGET_ID} .nsb-divider {
+    width: 1px;
+    align-self: stretch;
+    min-height: 20px;
+    background: rgba(128, 128, 128, 0.35);
+    margin: 0 2px;
   }
   #${WIDGET_ID} .nsb-pill,
   #${WIDGET_ID} .nsb-add,
@@ -50,6 +61,7 @@ const WIDGET_STYLES = `
     font-weight: 500;
     color: inherit;
     font-family: inherit;
+    white-space: nowrap;
   }
   #${WIDGET_ID} .nsb-pill {
     border-radius: 8px;
@@ -240,6 +252,12 @@ function toggleHelp(): void {
 
 // --- rendering -------------------------------------------------------------
 
+function divider(): HTMLElement {
+  const element = document.createElement("span");
+  element.className = "nsb-divider";
+  return element;
+}
+
 function iconSpan(): HTMLElement {
   const icon = document.createElement("span");
   icon.className = "nsb-icon";
@@ -399,14 +417,21 @@ function render(): void {
 
   const row = document.createElement("div");
   row.className = "nsb-row";
-  // Your votes first, in the accent color.
-  for (const tagType of context.myVotes) {
-    row.appendChild(myVotePill(tagType));
+
+  // One line: community consensus (grey) | your votes (blue) | Add context.
+  const myVotes = context.myVotes;
+  const communityOnly = context.communityTags.filter(
+    (tag) => !myVotes.has(tag.tagType),
+  );
+  const myTags = [...myVotes];
+
+  for (const tag of communityOnly) row.appendChild(communityPill(tag.tagType));
+  if (communityOnly.length > 0 && myTags.length > 0) {
+    row.appendChild(divider());
   }
-  // Then community-consensus tags you haven't voted for, in neutral grey.
-  for (const tag of context.communityTags) {
-    if (context.myVotes.has(tag.tagType)) continue;
-    row.appendChild(communityPill(tag.tagType));
+  for (const tagType of myTags) row.appendChild(myVotePill(tagType));
+  if (communityOnly.length > 0 || myTags.length > 0) {
+    row.appendChild(divider());
   }
   row.appendChild(addButton());
   row.appendChild(helpButton());
