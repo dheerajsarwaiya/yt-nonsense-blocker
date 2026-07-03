@@ -12,7 +12,7 @@ services:
       - path: apps/server/.env
         required: false
     environment:
-      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/07-YT-Nonsense-blocker-extension
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5441/07-YT-Nonsense-blocker-extension
     healthcheck:
       test:
         [
@@ -38,7 +38,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     ports:
-      - "5432:5432"
+      - "5441:5432"
     volumes:
       - 07-YT-Nonsense-blocker-extension_postgres_data:/var/lib/postgresql
     healthcheck:

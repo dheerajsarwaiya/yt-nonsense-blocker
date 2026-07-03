@@ -141,6 +141,17 @@
         "typescript": "catalog:",
       },
     },
+    "packages/tags": {
+      "name": "@07-YT-Nonsense-blocker-extension/tags",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@07-YT-Nonsense-blocker-extension/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/ui": {
       "name": "@07-YT-Nonsense-blocker-extension/ui",
       "version": "0.0.0",
@@ -196,6 +207,8 @@
     "@07-YT-Nonsense-blocker-extension/db": ["@07-YT-Nonsense-blocker-extension/db@workspace:packages/db"],
 
     "@07-YT-Nonsense-blocker-extension/env": ["@07-YT-Nonsense-blocker-extension/env@workspace:packages/env"],
+
+    "@07-YT-Nonsense-blocker-extension/tags": ["@07-YT-Nonsense-blocker-extension/tags@workspace:packages/tags"],
 
     "@07-YT-Nonsense-blocker-extension/ui": ["@07-YT-Nonsense-blocker-extension/ui@workspace:packages/ui"],
 
