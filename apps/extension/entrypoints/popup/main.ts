@@ -12,7 +12,13 @@ import {
   type VideoContext,
 } from "../../utils/messages";
 import { labelForTag } from "../../utils/tags";
-import "./style.css";
+import styleText from "./style.css?inline";
+
+// Inject styles directly rather than relying on a linked stylesheet, which can
+// fail to load in an MV3 extension popup (leaving unstyled default buttons).
+const styleElement = document.createElement("style");
+styleElement.textContent = styleText;
+document.head.appendChild(styleElement);
 
 const TOAST_DURATION_MS = 4000;
 
