@@ -1,0 +1,602 @@
+/* Scoped visual system for the marketing landing page. Everything is namespaced
+   under .nsb-landing so it never touches the shadcn app pages. Theme-aware via the
+   next-themes `.dark` class on <html>; dark is the default. */
+
+.nsb-landing {
+  /* light-mode tokens */
+  --ink: #0a0e1a;
+  --ink-2: #111726;
+  --paper: #f4f6fa;
+  --panel: #ffffff;
+  --fg: #0a0e1a;
+  --fg-dim: #464e63;
+  --muted: #6b7387;
+  --indigo: #4b56e6;
+  --indigo-ink: #ffffff;
+  --indigo-soft: rgba(75, 86, 230, 0.1);
+  --teal: #0c9c8a;
+  --border: rgba(10, 14, 26, 0.1);
+  --hairline: rgba(10, 14, 26, 0.07);
+  --glow: rgba(12, 156, 138, 0.14);
+  --grid-line: rgba(10, 14, 26, 0.04);
+
+  background: var(--paper);
+  color: var(--fg);
+  font-family: "Geist", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100svh;
+  /* clip (not hidden) so this doesn't become a scroll container and break the
+     sticky nav; still prevents horizontal overflow from the hero glow. */
+  overflow-x: clip;
+}
+
+.dark .nsb-landing {
+  --paper: var(--ink);
+  --panel: var(--ink-2);
+  --fg: #e7eaf2;
+  --fg-dim: #aeb6c8;
+  --muted: #868fa4;
+  --indigo: #5b6cff;
+  --indigo-soft: rgba(91, 108, 255, 0.16);
+  --teal: #2de1c2;
+  --border: rgba(255, 255, 255, 0.1);
+  --hairline: rgba(255, 255, 255, 0.07);
+  --glow: rgba(45, 225, 194, 0.18);
+  --grid-line: rgba(255, 255, 255, 0.035);
+}
+
+.nsb-landing *,
+.nsb-landing *::before,
+.nsb-landing *::after {
+  box-sizing: border-box;
+}
+
+/* ---- type ---------------------------------------------------------------- */
+.nsb-display {
+  font-family: "Bricolage Grotesque", "Geist", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+.nsb-mono {
+  font-family: "Geist Mono", ui-monospace, monospace;
+}
+.nsb-eyebrow {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.nsb-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--teal);
+  box-shadow: 0 0 10px var(--teal);
+}
+
+/* ---- layout -------------------------------------------------------------- */
+.nsb-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.nsb-section {
+  padding-block: clamp(64px, 10vw, 128px);
+  position: relative;
+}
+.nsb-section-head {
+  max-width: 640px;
+  margin-bottom: 48px;
+}
+.nsb-h2 {
+  font-family: "Bricolage Grotesque", "Geist", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.08;
+  margin: 14px 0 0;
+}
+.nsb-lede {
+  color: var(--fg-dim);
+  font-size: 1.05rem;
+  margin-top: 16px;
+  max-width: 52ch;
+}
+
+/* ---- buttons ------------------------------------------------------------- */
+.nsb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Geist", sans-serif;
+  font-weight: 500;
+  font-size: 0.95rem;
+  padding: 0.72rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
+  white-space: nowrap;
+}
+.nsb-btn:active {
+  transform: translateY(1px);
+}
+.nsb-btn-primary {
+  background: var(--indigo);
+  color: var(--indigo-ink);
+  box-shadow: 0 8px 24px -12px var(--indigo);
+}
+.dark .nsb-btn-primary {
+  --indigo-ink: #ffffff;
+}
+.nsb-btn-primary:hover {
+  filter: brightness(1.08);
+}
+.nsb-btn-ghost {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--border);
+}
+.nsb-btn-ghost:hover {
+  border-color: var(--indigo);
+  color: var(--indigo);
+}
+
+/* ---- context pills (the signature) --------------------------------------- */
+.nsb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
+  border: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+.nsb-pill__i {
+  opacity: 0.85;
+}
+.nsb-pill--mine {
+  background: var(--indigo);
+  color: #fff;
+  border-color: transparent;
+}
+.nsb-pill--teal {
+  border-color: color-mix(in srgb, var(--teal) 50%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--teal) 22%, transparent),
+    0 6px 20px -10px var(--teal);
+}
+
+/* ---- nav ----------------------------------------------------------------- */
+.nsb-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--hairline);
+}
+.nsb-nav__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+}
+.nsb-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  color: var(--fg);
+  text-decoration: none;
+}
+.nsb-wordmark__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--teal);
+  box-shadow: 0 0 14px var(--teal);
+}
+.nsb-nav__links {
+  display: none;
+  gap: 26px;
+  font-size: 0.8rem;
+}
+.nsb-nav__links a {
+  color: var(--fg-dim);
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+.nsb-nav__links a:hover {
+  color: var(--fg);
+}
+.nsb-nav__cta {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+@media (min-width: 820px) {
+  .nsb-nav__links {
+    display: flex;
+  }
+}
+
+/* ---- hero ---------------------------------------------------------------- */
+.nsb-hero {
+  position: relative;
+  padding-block: clamp(56px, 9vw, 104px);
+  overflow: hidden;
+}
+.nsb-hero__glow {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 620px;
+  background:
+    radial-gradient(
+      520px 320px at 78% 18%,
+      var(--glow),
+      transparent 70%
+    ),
+    radial-gradient(
+      560px 360px at 12% 8%,
+      var(--indigo-soft),
+      transparent 72%
+    );
+  pointer-events: none;
+}
+.nsb-hero__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+  align-items: center;
+}
+.nsb-hero__title {
+  font-size: clamp(2.6rem, 6.4vw, 4.6rem);
+  margin: 20px 0 0;
+}
+.nsb-hero__sub {
+  color: var(--fg-dim);
+  font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+  margin: 22px 0 0;
+  max-width: 46ch;
+}
+.nsb-hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+.nsb-hero__trust {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 22px;
+  letter-spacing: 0.04em;
+}
+.nsb-hero__demo {
+  justify-self: center;
+}
+@media (min-width: 940px) {
+  .nsb-hero__grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 56px;
+  }
+  .nsb-hero__demo {
+    justify-self: end;
+  }
+}
+
+/* ---- the YouTube demo (signature) ---------------------------------------- */
+.nsb-demo {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 24px 24px;
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.55);
+  max-width: 460px;
+}
+.nsb-demo__chrome {
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+.nsb-demo__title {
+  font-family: "Geist", sans-serif;
+  font-weight: 600;
+  font-size: 1.28rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--fg);
+}
+.nsb-demo__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.nsb-demo__avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--indigo), var(--teal));
+  flex: 0 0 auto;
+}
+.nsb-demo__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.nsb-demo__caption {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
+/* ---- animation ----------------------------------------------------------- */
+@keyframes nsb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nsb-reveal {
+  opacity: 0;
+  animation: nsb-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsb-landing * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .nsb-reveal {
+    opacity: 1;
+  }
+}
+
+/* ---- problem cards ------------------------------------------------------- */
+.nsb-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+.nsb-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+.nsb-card__icon {
+  width: 26px;
+  height: 26px;
+  color: var(--teal);
+}
+.nsb-card__title {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  margin: 16px 0 8px;
+  color: var(--fg);
+}
+.nsb-card__body {
+  color: var(--fg-dim);
+  font-size: 0.96rem;
+  margin: 0;
+}
+@media (min-width: 760px) {
+  .nsb-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ---- how-it-works steps -------------------------------------------------- */
+.nsb-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  counter-reset: none;
+}
+.nsb-step {
+  border-top: 1px solid var(--border);
+  padding-top: 22px;
+}
+.nsb-step__n {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--teal);
+  letter-spacing: 0.1em;
+}
+.nsb-step__title {
+  font-size: 1.4rem;
+  margin: 14px 0 8px;
+  color: var(--fg);
+}
+.nsb-step__body {
+  color: var(--fg-dim);
+  font-size: 0.98rem;
+  margin: 0;
+  max-width: 42ch;
+}
+@media (min-width: 820px) {
+  .nsb-steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+}
+
+/* ---- tags ---------------------------------------------------------------- */
+.nsb-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.nsb-tags__label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.nsb-tags__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---- features grid ------------------------------------------------------- */
+.nsb-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.nsb-feature {
+  background: var(--paper);
+  padding: 28px 26px;
+}
+.nsb-feature__icon {
+  width: 22px;
+  height: 22px;
+  color: var(--indigo);
+}
+.nsb-feature__title {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 700;
+  font-size: 1.08rem;
+  margin: 14px 0 8px;
+  color: var(--fg);
+}
+.nsb-feature__body {
+  color: var(--fg-dim);
+  font-size: 0.94rem;
+  margin: 0;
+}
+@media (min-width: 680px) {
+  .nsb-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 980px) {
+  .nsb-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ---- final cta ----------------------------------------------------------- */
+.nsb-final {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.nsb-final__glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    600px 300px at 50% 40%,
+    var(--glow),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+.nsb-final__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.nsb-final__title {
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  margin: 18px 0 0;
+}
+.nsb-final__cta {
+  margin-top: 30px;
+  font-size: 1.02rem;
+  padding: 0.85rem 1.5rem;
+}
+.nsb-final__note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 16px;
+  letter-spacing: 0.06em;
+}
+
+/* ---- footer -------------------------------------------------------------- */
+.nsb-footer {
+  border-top: 1px solid var(--hairline);
+  padding-block: 40px;
+}
+.nsb-footer__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+}
+.nsb-footer__links {
+  display: flex;
+  gap: 22px;
+  font-size: 0.8rem;
+}
+.nsb-footer__links a {
+  color: var(--fg-dim);
+  text-decoration: none;
+}
+.nsb-footer__links a:hover {
+  color: var(--fg);
+}
+.nsb-footer__fine {
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .nsb-footer__inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* ---- focus --------------------------------------------------------------- */
+.nsb-landing a:focus-visible,
+.nsb-landing button:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 3px;
+  border-radius: 8px;
+}

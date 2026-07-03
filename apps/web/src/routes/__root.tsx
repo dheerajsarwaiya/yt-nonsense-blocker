@@ -1,7 +1,12 @@
 import { Toaster } from "@07-YT-Nonsense-blocker-extension/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Outlet,
+  createRootRouteWithContext,
+  useRouterState,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
 import Header from "@/components/header";
@@ -19,24 +24,32 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   component: RootComponent,
   head: () => ({
     meta: [
-      {
-        title: "07-YT-Nonsense-blocker-extension",
-      },
+      { title: "NSB — the context layer for YouTube" },
       {
         name: "description",
-        content: "07-YT-Nonsense-blocker-extension is a web application",
+        content:
+          "Community-verified context labels for AI slop, deepfakes, and misleading YouTube videos. Upvote-only. It informs, it never blocks.",
       },
-    ],
-    links: [
+      { property: "og:title", content: "NSB — the context layer for YouTube" },
       {
-        rel: "icon",
-        href: "/favicon.ico",
+        property: "og:description",
+        content:
+          "Community-verified context for AI slop, deepfakes, and misleading videos — right under the title.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
   }),
 });
 
 function RootComponent() {
+  // The landing page ("/") owns its own nav + full-document scroll, so skip the
+  // app's dev header and the fixed-height grid there.
+  const isLanding = useRouterState({
+    select: (s) => s.location.pathname === "/",
+  });
+
   return (
     <>
       <HeadContent />
@@ -46,10 +59,14 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        <div className="grid grid-rows-[auto_1fr] h-svh">
-          <Header />
+        {isLanding ? (
           <Outlet />
-        </div>
+        ) : (
+          <div className="grid grid-rows-[auto_1fr] h-svh">
+            <Header />
+            <Outlet />
+          </div>
+        )}
         <Toaster richColors />
       </ThemeProvider>
       <TanStackRouterDevtools position="bottom-left" />
