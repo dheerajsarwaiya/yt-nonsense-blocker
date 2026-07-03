@@ -1,9 +1,3 @@
-import { browser } from "wxt/browser";
-
-import {
-  isGetVideoContextMessage,
-  type VideoContext,
-} from "../utils/messages";
 import { mountWidget, removeWidget, waitForTitleElement } from "../utils/widget";
 
 // Monotonic token so a slow render from a previous video can't overwrite the
@@ -56,16 +50,6 @@ export default defineContentScript({
     // YouTube is a SPA; watch→watch transitions fire this instead of a reload.
     document.addEventListener("yt-navigate-finish", () => {
       void renderWidget();
-    });
-
-    // Still answer the popup's request (the popup remains as a secondary path).
-    browser.runtime.onMessage.addListener((message: unknown) => {
-      if (!isGetVideoContextMessage(message)) return undefined;
-      const context: VideoContext = {
-        videoId: getVideoIdFromUrl(),
-        category: getVideoCategory(),
-      };
-      return Promise.resolve(context);
     });
   },
 });

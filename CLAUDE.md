@@ -104,6 +104,27 @@ boundary with a zod schema** (§16a); route→repo layering; return explicit DTO
 | 0 | Schema + `packages/tags` (unit tests) | ✅ done |
 | 1 | Backend consensus REST API (integration tests) | ✅ done |
 | 2 | Extension scaffold + content-script injection (WXT) | ✅ done |
-| 3 | Extension popup (vote / deselect) | ✅ done |
+| 3 | Voting UI (now inline — see below) | ✅ done |
 | 4 | Trust tiers, promotion, VIP/Veto docs | ✅ done |
-| 5 | End-to-end verification | ⬜ pending |
+| 5 | End-to-end verification | ✅ done |
+
+## Design decisions (deviations from the handover spec)
+
+The handover specified a browser-action **popup** for voting (Phase 3). During
+review the user asked for on-page tagging instead, so the popup was **removed**
+and replaced by an **inline widget** (`apps/extension/utils/widget.ts`) injected
+under the video title:
+- A single row shows the viewer's **own votes as accent-blue `✓` pills** (always
+  visible, even below 30%) and **community-consensus tags as grey `ⓘ` pills**
+  (>30%), followed by a **＋ Add context** button and a **?** help button.
+- **＋ Add context** expands a category-aware tag selector (vote/deselect inline,
+  max-2 message shown in-panel). **?** opens an inline help panel explaining the
+  model (your votes vs community, the 30% threshold, max 2, upvote-only).
+- Pills/chips **inherit YouTube's themed text color** (a `--yt-spec-*` var did not
+  resolve at the injection point, so a hard-coded fallback rendered dark-on-dark
+  in dark mode); neutral translucent backgrounds + YouTube-blue selected state
+  read correctly in both themes.
+- Widget styles are injected as a `<style>` element from the content script
+  (class-based, no inline style attributes — avoids page CSP issues). The
+  `apps/server` typecheck uses `tsc --noEmit` (not `tsc -b`) so it doesn't emit
+  test files into `dist/`, where `bun test` would otherwise re-run stale copies.

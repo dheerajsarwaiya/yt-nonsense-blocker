@@ -106,6 +106,42 @@ const WIDGET_STYLES = `
     opacity: 0.9;
   }
   #${WIDGET_ID} .nsb-icon { opacity: 0.85; }
+  #${WIDGET_ID} .nsb-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid rgba(128, 128, 128, 0.4);
+    color: inherit;
+    font-family: inherit;
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 120ms ease;
+  }
+  #${WIDGET_ID} .nsb-help:hover { background: rgba(128, 128, 128, 0.16); }
+  #${WIDGET_ID} .nsb-help-title {
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+  #${WIDGET_ID} .nsb-help-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+  #${WIDGET_ID} .nsb-help-badge {
+    flex: 0 0 auto;
+    min-width: 34px;
+    font-weight: 600;
+    opacity: 0.9;
+  }
   @keyframes nsb-fade-in {
     from { opacity: 0; transform: translateY(-2px); }
     to { opacity: 1; transform: none; }
@@ -119,6 +155,7 @@ interface WidgetContext {
   communityTags: VideoTag[];
   myVotes: Set<string>;
   panelOpen: boolean;
+  helpOpen: boolean;
   busy: boolean;
   message: string | undefined;
 }
@@ -189,7 +226,15 @@ async function toggleTag(tagType: string): Promise<void> {
 function togglePanel(): void {
   if (!context) return;
   context.panelOpen = !context.panelOpen;
+  if (context.panelOpen) context.helpOpen = false;
   context.message = undefined;
+  render();
+}
+
+function toggleHelp(): void {
+  if (!context) return;
+  context.helpOpen = !context.helpOpen;
+  if (context.helpOpen) context.panelOpen = false;
   render();
 }
 
@@ -235,6 +280,63 @@ function addButton(): HTMLButtonElement {
   button.textContent = context?.panelOpen ? "✕ Close" : "＋ Add context";
   button.addEventListener("click", () => togglePanel());
   return button;
+}
+
+function helpButton(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.className = "nsb-help";
+  button.type = "button";
+  button.textContent = "?";
+  button.title = "How context tags work";
+  button.setAttribute("aria-label", "How context tags work");
+  button.addEventListener("click", () => toggleHelp());
+  return button;
+}
+
+const HELP_ITEMS: ReadonlyArray<readonly [string, string]> = [
+  [
+    "ⓘ",
+    "The community adds context tags to flag AI-generated or misleading videos. It's upvote-only — it informs, it never hides or blocks anything.",
+  ],
+  [
+    "✓",
+    "A blue ✓ tag is your own vote — visible to you right away.",
+  ],
+  [
+    "30%",
+    "A tag becomes a public, community-verified pill once it passes 30% of all weighted votes on the video.",
+  ],
+  [
+    "2",
+    "You can add up to 2 tags per video. Trusted voters' votes count for more.",
+  ],
+];
+
+function helpPanel(): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.className = "nsb-panel";
+
+  const title = document.createElement("div");
+  title.className = "nsb-help-title";
+  title.textContent = "How context tags work";
+  wrapper.appendChild(title);
+
+  for (const [badge, text] of HELP_ITEMS) {
+    const item = document.createElement("div");
+    item.className = "nsb-help-item";
+
+    const badgeEl = document.createElement("span");
+    badgeEl.className = "nsb-help-badge";
+    badgeEl.textContent = badge;
+
+    const textEl = document.createElement("span");
+    textEl.textContent = text;
+
+    item.append(badgeEl, textEl);
+    wrapper.appendChild(item);
+  }
+
+  return wrapper;
 }
 
 function tagChip(tagType: string): HTMLButtonElement {
@@ -307,10 +409,14 @@ function render(): void {
     row.appendChild(communityPill(tag.tagType));
   }
   row.appendChild(addButton());
+  row.appendChild(helpButton());
   container.appendChild(row);
 
   if (context.panelOpen) {
     container.appendChild(panel());
+  }
+  if (context.helpOpen) {
+    container.appendChild(helpPanel());
   }
 
   document.getElementById(WIDGET_ID)?.remove();
@@ -345,6 +451,7 @@ export async function mountWidget(
     communityTags: [],
     myVotes: new Set(),
     panelOpen: false,
+    helpOpen: false,
     busy: false,
     message: undefined,
   };
