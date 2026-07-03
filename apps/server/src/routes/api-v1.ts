@@ -10,6 +10,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 
+import {
+  getCachedVideoTags,
+  invalidateVideoTags,
+  setCachedVideoTags,
+} from "../lib/cache";
+
 // A voter id is the 64-char hex SHA256 minted by the extension on install.
 const VOTER_ID_PATTERN = /^[0-9a-f]{64}$/i;
 
@@ -49,8 +55,12 @@ apiV1.get("/getVideoTags", async (c) => {
     const videoId = c.req.query("videoID");
     if (!videoId) return c.json({ tags: [] });
 
-    const aggregates = await getAggregates(videoId);
-    return c.json({ tags: visibleTags(aggregates) });
+    const cached = await getCachedVideoTags(videoId);
+    if (cached) return c.json({ tags: cached });
+
+    const tags = visibleTags(await getAggregates(videoId));
+    await setCachedVideoTags(videoId, tags);
+    return c.json({ tags });
   } catch {
     return c.json({ tags: [] });
   }
@@ -87,6 +97,7 @@ apiV1.post("/submitTagVote", async (c) => {
       parsed.data.videoID,
       parsed.data.tagType,
     );
+    await invalidateVideoTags(parsed.data.videoID);
     return c.json({ ok: true, myVotes });
   } catch (error) {
     if (error instanceof MaxActiveVotesError) {
@@ -114,6 +125,7 @@ apiV1.delete("/removeTagVote", async (c) => {
       parsed.data.videoID,
       parsed.data.tagType,
     );
+    await invalidateVideoTags(parsed.data.videoID);
     return c.json({ ok: true, myVotes });
   } catch {
     return c.json({ error: "Unable to remove vote" }, 400);

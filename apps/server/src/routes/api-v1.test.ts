@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { and, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
+import { invalidateVideoTags } from "../lib/cache";
 import app from "../index";
 import { apiV1 } from "./api-v1";
 
@@ -63,6 +64,8 @@ async function seedVetoVoter(seed: string): Promise<string> {
 afterEach(async () => {
   const videoIds = [...usedVideos];
   const voterIds = [...usedVoters];
+  // Clear the read-cache too, so a re-run isn't served stale entries.
+  await Promise.all(videoIds.map((id) => invalidateVideoTags(id)));
   if (videoIds.length > 0) {
     await db.delete(tagVotes).where(inArray(tagVotes.videoId, videoIds));
     await db

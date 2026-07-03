@@ -11,6 +11,9 @@ export const env = createEnv({
     // Comma-separated emails always treated as admins (bootstraps the first
     // admin before any user.role is set). Optional.
     ADMIN_EMAILS: z.string().optional(),
+    // Redis connection for the getVideoTags read-cache. Optional — when unset the
+    // cache is a transparent no-op (reads go straight to Postgres).
+    REDIS_URL: z.string().optional(),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   },
   runtimeEnv: process.env,

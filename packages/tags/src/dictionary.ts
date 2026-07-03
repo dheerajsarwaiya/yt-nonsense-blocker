@@ -45,7 +45,7 @@ export const TAG_LABELS: Record<TagType, string> = {
   ai_simulated_match: "AI Simulated Match",
   fake_highlights: "Fake Highlights",
   clickbait_title: "Clickbait Title",
-  generative_ai_slop: "Generative AI Slop",
+  generative_ai_slop: "AI Slop",
   deepfake_scam: "Deepfake Scam",
 };
 
@@ -83,7 +83,10 @@ const NUMERIC_CATEGORY_GROUP: Record<string, TagGroupKey> = {
 
 // Keyword matching for human-readable category names (best-effort).
 const KEYWORD_GROUPS: ReadonlyArray<{ pattern: RegExp; group: TagGroupKey }> = [
-  { pattern: /news|politic|science|sci-?tech|technolog/, group: "newsPoliticsSciTech" },
+  {
+    pattern: /news|politic|science|sci-?tech|technolog/,
+    group: "newsPoliticsSciTech",
+  },
   { pattern: /sport|gaming|game/, group: "sportsGaming" },
   { pattern: /entertain|music|comedy|film|movie|show/, group: "entertainment" },
 ];

@@ -13,6 +13,7 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5441/07-YT-Nonsense-blocker-extension
+      REDIS_URL: redis://redis:6379
     healthcheck:
       test:
         [
@@ -28,6 +29,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: 07-YT-Nonsense-blocker-extension-redis
+    ports:
+      - "6379:6379"
     restart: unless-stopped
 
   postgres:
