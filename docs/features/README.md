@@ -10,4 +10,5 @@ One doc per shipped feature, named `MM_DD_YYYY_<feature>.md`.
 | 07/03/2026 | [Category-aware tags](./07_03_2026_category_aware_tags.md) — common + relevant sets, single source of truth |
 | 07/03/2026 | [Admin console](./07_03_2026_admin_console.md) — web UI for VIP/Veto + admin roles |
 | 07/03/2026 | [Redis read-cache](./07_03_2026_redis_read_cache.md) — fail-open cache, invalidate on vote |
+| 07/03/2026 | [Thumbnail badges](./07_03_2026_thumbnail_badges.md) — see tags on thumbnails before clicking (batch + safeguards) |
 | 07/03/2026 | [Landing page](./07_03_2026_landing_page.md) — marketing site (Context HUD), Vercel |
