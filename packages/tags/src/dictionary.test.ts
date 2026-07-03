@@ -60,10 +60,12 @@ describe("tagsForCategory", () => {
     expect(tagsForCategory("Entertainment").relevant).toEqual([]);
   });
 
-  it("an unknown/missing category falls back to all category-specific tags", () => {
-    const fallback = ["misleading_context", "ai_voice_clone", "fabricated_event", "ai_simulated_match", "fake_highlights"];
-    expect(tagsForCategory().relevant).toEqual(fallback);
-    expect(tagsForCategory("Underwater Basket Weaving").relevant).toEqual(fallback);
+  it("a category not in our set (or missing) shows common only", () => {
+    expect(tagsForCategory().relevant).toEqual([]);
+    expect(tagsForCategory("Education").relevant).toEqual([]);
+    expect(tagsForCategory("Underwater Basket Weaving").relevant).toEqual([]);
+    // common is still present in all these cases
+    expect(tagsForCategory("Education").common).toEqual([...COMMON_TAGS]);
   });
 
   it("relevant + common together never exceed the 8 valid tags", () => {

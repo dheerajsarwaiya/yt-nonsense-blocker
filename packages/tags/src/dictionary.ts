@@ -78,14 +78,13 @@ function resolveGroup(category?: string): TagGroupKey | null {
 }
 
 // Returns the tags to offer for a video: the shared common set (always) plus the
-// category-specific set. A recognized category shows only its own specific tags;
-// an unrecognized/missing category falls back to all category-specific tags so we
-// never hide options when detection is uncertain.
+// category-specific set. A recognized category shows its own specific tags; a
+// category that isn't in our set (or wasn't detected) shows common only.
 export function tagsForCategory(category?: string): {
   relevant: string[];
   common: string[];
 } {
   const group = resolveGroup(category);
-  const relevant = group ? [...CATEGORY_TAGS[group]] : [...ALL_CATEGORY_TAGS];
+  const relevant = group ? [...CATEGORY_TAGS[group]] : [];
   return { relevant, common: [...COMMON_TAGS] };
 }
