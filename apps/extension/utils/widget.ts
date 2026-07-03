@@ -55,6 +55,10 @@ const WIDGET_STYLES = `
     border-radius: 8px;
     background: rgba(128, 128, 128, 0.16);
   }
+  #${WIDGET_ID} .nsb-pill--mine {
+    background: #065fd4;
+    color: #fff;
+  }
   #${WIDGET_ID} .nsb-add,
   #${WIDGET_ID} .nsb-tag {
     border-radius: 999px;
@@ -198,13 +202,28 @@ function iconSpan(): HTMLElement {
   return icon;
 }
 
-function communityPill(tag: VideoTag): HTMLElement {
+function communityPill(tagType: string): HTMLElement {
   const pill = document.createElement("span");
   pill.className = "nsb-pill";
   pill.title = "Community-verified context";
   const label = document.createElement("span");
-  label.textContent = labelForTag(tag.tagType);
+  label.textContent = labelForTag(tagType);
   pill.append(iconSpan(), label);
+  return pill;
+}
+
+// The viewer's own vote, in the accent color — always shown, even below the 30%
+// community threshold, so voting gives immediate feedback.
+function myVotePill(tagType: string): HTMLElement {
+  const pill = document.createElement("span");
+  pill.className = "nsb-pill nsb-pill--mine";
+  pill.title = "Your vote";
+  const icon = document.createElement("span");
+  icon.className = "nsb-icon";
+  icon.textContent = "✓";
+  const label = document.createElement("span");
+  label.textContent = labelForTag(tagType);
+  pill.append(icon, label);
   return pill;
 }
 
@@ -278,8 +297,14 @@ function render(): void {
 
   const row = document.createElement("div");
   row.className = "nsb-row";
+  // Your votes first, in the accent color.
+  for (const tagType of context.myVotes) {
+    row.appendChild(myVotePill(tagType));
+  }
+  // Then community-consensus tags you haven't voted for, in neutral grey.
   for (const tag of context.communityTags) {
-    row.appendChild(communityPill(tag));
+    if (context.myVotes.has(tag.tagType)) continue;
+    row.appendChild(communityPill(tag.tagType));
   }
   row.appendChild(addButton());
   container.appendChild(row);
