@@ -102,7 +102,7 @@ boundary with a zod schema** (§16a); route→repo layering; return explicit DTO
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Schema + `packages/tags` (unit tests) | ✅ done |
-| 1 | Backend consensus REST API (integration tests) | ⬜ pending |
+| 1 | Backend consensus REST API (integration tests) | ✅ done |
 | 2 | Extension scaffold + content-script injection (WXT) | ⬜ pending |
 | 3 | Extension popup (vote / deselect) | ⬜ pending |
 | 4 | Trust tiers, promotion, VIP/Veto docs | ⬜ pending |

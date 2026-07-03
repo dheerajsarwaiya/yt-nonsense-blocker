@@ -7,9 +7,17 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
+import { apiV1 } from "./routes/api-v1";
+
 const app = new Hono();
 
 app.use(logger());
+
+// Mounted BEFORE the global cors below: the /api/v1 router carries its own
+// permissive cors and terminates its requests, so the global credentialed cors
+// never runs for the anonymous, cookie-less extension API.
+app.route("/api/v1", apiV1);
+
 app.use(
   "/*",
   cors({

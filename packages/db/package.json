@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@07-YT-Nonsense-blocker-extension/env": "workspace:*",
+    "@07-YT-Nonsense-blocker-extension/tags": "workspace:*",
     "dotenv": "catalog:",
     "drizzle-orm": "^0.45.1",
     "pg": "^8.17.1",
