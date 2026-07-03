@@ -12,5 +12,8 @@ ENV SKIP_ENV_VALIDATION=
 
 EXPOSE 3000
 
-WORKDIR /app/apps/server
-CMD ["bun", "dist/index.mjs"]
+# Apply the canonical prod-migrations to this container's DATABASE_URL, then start
+# the server. A failed migration fails the deploy loudly instead of booting against
+# a stale schema. Same image works for staging and prod (each has its own DATABASE_URL).
+WORKDIR /app
+CMD ["sh", "-c", "cd packages/db && bun run db:migrate:deploy && cd /app/apps/server && bun dist/index.mjs"]

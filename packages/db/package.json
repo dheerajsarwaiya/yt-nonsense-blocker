@@ -10,10 +10,15 @@
     }
   },
   "scripts": {
-    "db:push": "drizzle-kit push",
-    "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio",
-    "db:migrate": "drizzle-kit migrate"
+    "db:push": "drizzle-kit push --config=drizzle.config.ts",
+    "db:studio": "drizzle-kit studio --config=drizzle.config.ts",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config=drizzle.config.ts",
+    "db:generate:prod": "drizzle-kit generate --config=drizzle-generate.config.ts",
+    "db:migrate:prod": "drizzle-kit migrate --config=drizzle-prod.config.ts",
+    "db:migrate:staging": "drizzle-kit migrate --config=drizzle-staging.config.ts",
+    "db:migrate:deploy": "drizzle-kit migrate --config=drizzle-deploy.config.ts",
+    "db:check": "drizzle-kit generate --config=drizzle-generate.config.ts --name ci_drift_check && { [ -z \"$(git status --porcelain src/prod-migrations)\" ] || { echo 'Schema drift: prod migration missing. Run `bun run db:generate:prod` and commit it.'; exit 1; }; }"
   },
   "dependencies": {
     "@07-YT-Nonsense-blocker-extension/env": "workspace:*",
