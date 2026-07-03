@@ -1,0 +1,60 @@
+{
+  "name": "07-YT-Nonsense-blocker-extension",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "dotenv": "^17.2.2",
+      "zod": "^4.1.13",
+      "typescript": "^6",
+      "@types/bun": "^1.3.4",
+      "hono": "^4.8.2",
+      "@trpc/server": "^11.16.0",
+      "better-auth": "1.6.22",
+      "lucide-react": "^1.21.0",
+      "next-themes": "^0.4.6",
+      "react": "^19.2.7",
+      "react-dom": "^19.2.7",
+      "sonner": "^2.0.7",
+      "@trpc/client": "^11.16.0",
+      "@types/react": "^19.2.17",
+      "@types/react-dom": "^19.2.3",
+      "tailwindcss": "^4.3.1"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "check-types": "turbo run check-types",
+    "dev:web": "turbo run dev -F web",
+    "dev:server": "turbo run dev -F server",
+    "db:push": "turbo run db:push -F @07-YT-Nonsense-blocker-extension/db",
+    "db:studio": "turbo run db:studio -F @07-YT-Nonsense-blocker-extension/db",
+    "db:generate": "turbo run db:generate -F @07-YT-Nonsense-blocker-extension/db",
+    "db:migrate": "turbo run db:migrate -F @07-YT-Nonsense-blocker-extension/db",
+    "db:start": "docker compose up -d postgres",
+    "db:watch": "docker compose up postgres",
+    "db:stop": "docker compose stop postgres",
+    "db:down": "docker compose down postgres",
+    "docker:build": "docker compose build",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "dependencies": {
+    "@07-YT-Nonsense-blocker-extension/env": "workspace:*",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@07-YT-Nonsense-blocker-extension/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "turbo": "^2.10.2",
+    "typescript": "catalog:"
+  },
+  "packageManager": "bun@1.3.11"
+}
