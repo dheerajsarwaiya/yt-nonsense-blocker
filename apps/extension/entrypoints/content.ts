@@ -1,3 +1,4 @@
+import { startThumbnailTagger } from "../utils/thumbnails";
 import { mountWidget, removeWidget, waitForTitleElement } from "../utils/widget";
 
 // Monotonic token so a slow render from a previous video can't overwrite the
@@ -62,7 +63,10 @@ async function renderWidget(): Promise<void> {
 }
 
 export default defineContentScript({
-  matches: ["*://*.youtube.com/watch*"],
+  // Runs on every YouTube page: the watch-page widget renders only when a videoID
+  // is in the URL, while the thumbnail tagger runs everywhere (feeds, search,
+  // sidebar, channels).
+  matches: ["*://*.youtube.com/*"],
   runAt: "document_idle",
   main() {
     void renderWidget();
@@ -70,5 +74,8 @@ export default defineContentScript({
     document.addEventListener("yt-navigate-finish", () => {
       void renderWidget();
     });
+
+    // Badge thumbnails across the site with community tags (fail-silent, batched).
+    startThumbnailTagger();
   },
 });

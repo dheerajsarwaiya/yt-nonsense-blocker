@@ -280,6 +280,48 @@ describe("trust tiers — weight snapshotted at vote time", () => {
   });
 });
 
+describe("POST /getVideoTagsBatch (thumbnail badges)", () => {
+  async function batch(videoIDs: string[]) {
+    for (const id of videoIDs) usedVideos.add(id);
+    return apiV1.request("/getVideoTagsBatch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ videoIDs }),
+    });
+  }
+
+  it("returns per-video visible tags; unknown videos map to []", async () => {
+    const video = mkVideo("vid_batch_a");
+    const veto = await seedVetoVoter("batch-veto");
+    await submit(veto, video, "ai_voice_clone");
+
+    const res = await batch([video, "vid_batch_unknown"]);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      results: Record<string, Array<{ tagType: string }>>;
+    };
+    expect(body.results[video]?.[0]?.tagType).toBe("ai_voice_clone");
+    expect(body.results["vid_batch_unknown"]).toEqual([]);
+  });
+
+  it("fails silently (200 {results:{}}) over the 50-id cap", async () => {
+    const ids = Array.from({ length: 51 }, (_, i) => `vid_cap_${i}`);
+    const res = await batch(ids);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ results: {} });
+  });
+
+  it("fails silently on a malformed body", async () => {
+    const res = await apiV1.request("/getVideoTagsBatch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "not json",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ results: {} });
+  });
+});
+
 describe("dedicated /api/v1 CORS (global credentialed cors does not clobber it)", () => {
   it("serves permissive CORS headers through the full app", async () => {
     const res = await app.request("/api/v1/getVideoTags?videoID=vid_cors");

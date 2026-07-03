@@ -42,6 +42,30 @@ export async function getVideoTags(videoId: string): Promise<VideoTag[]> {
   }
 }
 
+// Batch read for thumbnails: tags for many videos at once. Fail-silent — returns
+// {} on any error (the caller treats an empty object as "couldn't fetch").
+export async function getVideoTagsBatch(
+  videoIds: string[],
+): Promise<Record<string, VideoTag[]>> {
+  if (videoIds.length === 0) return {};
+  try {
+    const response = await fetch(apiUrl("/getVideoTagsBatch"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ videoIDs: videoIds }),
+    });
+    if (!response.ok) return {};
+
+    const data: unknown = await response.json();
+    const results = (data as { results?: unknown })?.results;
+    return results && typeof results === "object"
+      ? (results as Record<string, VideoTag[]>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 // The caller's own active tags for a video (used by the popup in Phase 3).
 export async function getMyVotes(videoId: string): Promise<string[]> {
   try {

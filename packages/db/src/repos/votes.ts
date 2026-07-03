@@ -3,7 +3,7 @@ import {
   weightForTier,
   type AggRow,
 } from "@07-YT-Nonsense-blocker-extension/tags";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import { tagVotes, videoTagAggregates, voters } from "../schema/tags";
@@ -106,6 +106,33 @@ export async function getAggregates(videoId: string): Promise<AggRow[]> {
     })
     .from(videoTagAggregates)
     .where(eq(videoTagAggregates.videoId, videoId));
+}
+
+// Backs getVideoTagsBatch — one indexed `IN (...)` read, grouped by video.
+export async function getAggregatesForVideos(
+  videoIds: string[],
+): Promise<Map<string, AggRow[]>> {
+  const grouped = new Map<string, AggRow[]>();
+  if (videoIds.length === 0) return grouped;
+
+  const rows = await db
+    .select({
+      videoId: videoTagAggregates.videoId,
+      tagType: videoTagAggregates.tagType,
+      totalWeightedScore: videoTagAggregates.totalWeightedScore,
+    })
+    .from(videoTagAggregates)
+    .where(inArray(videoTagAggregates.videoId, videoIds));
+
+  for (const row of rows) {
+    const list = grouped.get(row.videoId) ?? [];
+    list.push({
+      tagType: row.tagType,
+      totalWeightedScore: row.totalWeightedScore,
+    });
+    grouped.set(row.videoId, list);
+  }
+  return grouped;
 }
 
 async function insertVote(

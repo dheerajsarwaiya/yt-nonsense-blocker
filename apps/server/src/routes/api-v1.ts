@@ -1,20 +1,35 @@
 import {
   getAggregates,
+  getAggregatesForVideos,
   getMyVotes,
   MaxActiveVotesError,
   removeTagVote,
   submitTagVote,
 } from "@07-YT-Nonsense-blocker-extension/db/repos/votes";
-import { tagTypeSchema, visibleTags } from "@07-YT-Nonsense-blocker-extension/tags";
+import {
+  tagTypeSchema,
+  visibleTags,
+  type TagPrevalence,
+} from "@07-YT-Nonsense-blocker-extension/tags";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 
 import {
   getCachedVideoTags,
+  getCachedVideoTagsBatch,
   invalidateVideoTags,
   setCachedVideoTags,
+  setCachedVideoTagsBatch,
 } from "../lib/cache";
+import { clientIp, isWithinRateLimit } from "../lib/rate-limit";
+
+// Cap per batch request — bounds the DB `IN (...)` and the response size.
+const MAX_BATCH_VIDEO_IDS = 50;
+
+const batchBodySchema = z.object({
+  videoIDs: z.array(z.string().min(1).max(20)).max(MAX_BATCH_VIDEO_IDS),
+});
 
 // A voter id is the 64-char hex SHA256 minted by the extension on install.
 const VOTER_ID_PATTERN = /^[0-9a-f]{64}$/i;
@@ -52,6 +67,9 @@ apiV1.use(
 // Public read: visible tags for a video. Fail-silent — never 5xx (handover §6.4).
 apiV1.get("/getVideoTags", async (c) => {
   try {
+    if (!(await isWithinRateLimit(clientIp(c.req.raw.headers)))) {
+      return c.json({ tags: [] });
+    }
     const videoId = c.req.query("videoID");
     if (!videoId) return c.json({ tags: [] });
 
@@ -63,6 +81,44 @@ apiV1.get("/getVideoTags", async (c) => {
     return c.json({ tags });
   } catch {
     return c.json({ tags: [] });
+  }
+});
+
+// Public batch read for thumbnails: visible tags for up to 50 videos at once.
+// Redis MGET for hits; one indexed DB query for misses; cache misses (incl.
+// empties). Fail-silent — never 5xx.
+apiV1.post("/getVideoTagsBatch", async (c) => {
+  try {
+    if (!(await isWithinRateLimit(clientIp(c.req.raw.headers)))) {
+      return c.json({ results: {} });
+    }
+
+    const parsed = batchBodySchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) return c.json({ results: {} });
+
+    // De-dupe while preserving the cap.
+    const videoIds = [...new Set(parsed.data.videoIDs)];
+    const results: Record<string, TagPrevalence[]> = {};
+
+    const { hits, misses } = await getCachedVideoTagsBatch(videoIds);
+    for (const [videoId, tags] of hits) results[videoId] = tags;
+
+    if (misses.length > 0) {
+      const aggregates = await getAggregatesForVideos(misses);
+      const toCache = new Map<string, TagPrevalence[]>();
+      for (const videoId of misses) {
+        const tags = visibleTags(aggregates.get(videoId) ?? []);
+        results[videoId] = tags;
+        toCache.set(videoId, tags); // cache empties too
+      }
+      await setCachedVideoTagsBatch(toCache);
+    }
+
+    return c.json({ results });
+  } catch {
+    return c.json({ results: {} });
   }
 });
 
