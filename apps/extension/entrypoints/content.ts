@@ -9,13 +9,32 @@ function getVideoIdFromUrl(): string | null {
   return videoId && videoId.length > 0 ? videoId : null;
 }
 
-// Best-effort YouTube category from the page's genre meta tag (e.g. "Music",
-// "Sports", "News & Politics"). Floats the relevant tag group in the selector.
+// Best-effort YouTube category (e.g. "Music", "Sports", "News & Politics") used
+// to pick the relevant tag group. Primary source is the genre meta tag; falls
+// back to the category embedded in ytInitialPlayerResponse. Never throws.
 function getVideoCategory(): string | undefined {
   const genre = document.querySelector<HTMLMetaElement>(
     'meta[itemprop="genre"]',
   );
-  return genre?.content || undefined;
+  const fromMeta = genre?.content?.trim();
+  if (fromMeta) return fromMeta;
+  return getCategoryFromPlayerResponse();
+}
+
+// YouTube embeds ytInitialPlayerResponse in an inline <script>; its microformat
+// carries the category. Best-effort regex extraction, fail-silent.
+function getCategoryFromPlayerResponse(): string | undefined {
+  try {
+    for (const script of document.querySelectorAll("script")) {
+      const text = script.textContent;
+      if (!text || !text.includes("ytInitialPlayerResponse")) continue;
+      const match = text.match(/"category":"((?:[^"\\]|\\.)*)"/);
+      if (match?.[1]) return JSON.parse(`"${match[1]}"`) as string;
+    }
+  } catch {
+    // ignore — detection is optional
+  }
+  return undefined;
 }
 
 async function renderWidget(): Promise<void> {

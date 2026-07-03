@@ -1,26 +1,37 @@
 import { z } from "zod";
 
-// The strict tag dictionary (handover §5), grouped by content category. Order is
-// meaningful: it is the display order within each group in the popup.
-export const TAG_GROUPS = {
+// Tags that apply to any video, regardless of category — shown for every video
+// and never repeated inside a category group.
+export const COMMON_TAGS = [
+  "clickbait_title",
+  "generative_ai_slop",
+  "deepfake_scam",
+] as const;
+
+// Category-specific tags, keyed by content group. Entertainment has none of its
+// own — those concerns are covered by COMMON_TAGS.
+export const CATEGORY_TAGS = {
   newsPoliticsSciTech: [
     "misleading_context",
     "ai_voice_clone",
     "fabricated_event",
   ],
-  sportsGaming: ["ai_simulated_match", "fake_highlights", "clickbait_title"],
-  entertainment: ["generative_ai_slop", "deepfake_scam"],
+  sportsGaming: ["ai_simulated_match", "fake_highlights"],
+  entertainment: [],
 } as const;
 
-type TagGroupKey = keyof typeof TAG_GROUPS;
+type TagGroupKey = keyof typeof CATEGORY_TAGS;
 
-// Flat list of every valid tag, in group order. This is the single source the
-// API validates against and the popup renders from.
-export const TAG_TYPES = [
-  ...TAG_GROUPS.newsPoliticsSciTech,
-  ...TAG_GROUPS.sportsGaming,
-  ...TAG_GROUPS.entertainment,
+// Every category-specific tag, in group order.
+const ALL_CATEGORY_TAGS = [
+  ...CATEGORY_TAGS.newsPoliticsSciTech,
+  ...CATEGORY_TAGS.sportsGaming,
+  ...CATEGORY_TAGS.entertainment,
 ] as const;
+
+// Flat list of every valid tag (the strict enum the API validates against).
+// Unchanged set of 8 — only the grouping differs.
+export const TAG_TYPES = [...ALL_CATEGORY_TAGS, ...COMMON_TAGS] as const;
 
 export type TagType = (typeof TAG_TYPES)[number];
 
@@ -66,19 +77,15 @@ function resolveGroup(category?: string): TagGroupKey | null {
   return match ? match.group : null;
 }
 
-// Splits the dictionary into the category-relevant group (`top`) and everything
-// else (`rest`). Unknown/missing category → no floated group, show all in `rest`.
+// Returns the tags to offer for a video: the shared common set (always) plus the
+// category-specific set. A recognized category shows only its own specific tags;
+// an unrecognized/missing category falls back to all category-specific tags so we
+// never hide options when detection is uncertain.
 export function tagsForCategory(category?: string): {
-  top: string[];
-  rest: string[];
+  relevant: string[];
+  common: string[];
 } {
   const group = resolveGroup(category);
-  if (!group) {
-    return { top: [], rest: [...TAG_TYPES] };
-  }
-
-  const top = [...TAG_GROUPS[group]];
-  const topSet: ReadonlySet<string> = new Set(top);
-  const rest = TAG_TYPES.filter((tag) => !topSet.has(tag));
-  return { top, rest };
+  const relevant = group ? [...CATEGORY_TAGS[group]] : [...ALL_CATEGORY_TAGS];
+  return { relevant, common: [...COMMON_TAGS] };
 }

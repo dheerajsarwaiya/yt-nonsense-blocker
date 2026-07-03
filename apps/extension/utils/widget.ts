@@ -390,12 +390,13 @@ function panel(): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.className = "nsb-panel";
 
-  const { top, rest } = tagsForCategory(context?.category);
-  if (top.length > 0) {
-    wrapper.appendChild(chipGroup("Most relevant", top));
-    wrapper.appendChild(chipGroup("Other", rest));
+  // Common/popular tags first, then the category-specific group (if any).
+  const { relevant, common } = tagsForCategory(context?.category);
+  if (relevant.length > 0) {
+    wrapper.appendChild(chipGroup("Common", common));
+    wrapper.appendChild(chipGroup("Relevant to this video", relevant));
   } else {
-    wrapper.appendChild(chipGroup("Tag this video (max 2)", rest));
+    wrapper.appendChild(chipGroup("Tag this video (max 2)", common));
   }
 
   if (context?.message) {
