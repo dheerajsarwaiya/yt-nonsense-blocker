@@ -1,0 +1,137 @@
+:root {
+  --nsb-bg: #ffffff;
+  --nsb-fg: #0f0f0f;
+  --nsb-muted: #606060;
+  --nsb-chip-bg: rgba(0, 0, 0, 0.05);
+  --nsb-chip-border: rgba(0, 0, 0, 0.1);
+  --nsb-accent: #065fd4;
+  --nsb-accent-fg: #ffffff;
+  --nsb-toast-bg: #0f0f0f;
+  --nsb-toast-fg: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --nsb-bg: #0f0f0f;
+    --nsb-fg: #f1f1f1;
+    --nsb-muted: #aaaaaa;
+    --nsb-chip-bg: rgba(255, 255, 255, 0.1);
+    --nsb-chip-border: rgba(255, 255, 255, 0.2);
+    --nsb-accent: #3ea6ff;
+    --nsb-accent-fg: #0f0f0f;
+    --nsb-toast-bg: #f1f1f1;
+    --nsb-toast-fg: #0f0f0f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 320px;
+  font-family: "Roboto", "Arial", sans-serif;
+  background: var(--nsb-bg);
+  color: var(--nsb-fg);
+}
+
+#app {
+  padding: 14px 16px 16px;
+}
+
+.nsb-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.nsb-header h1 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.nsb-subtitle {
+  font-size: 12px;
+  color: var(--nsb-muted);
+  margin: 0 0 12px;
+}
+
+.nsb-section + .nsb-section {
+  margin-top: 14px;
+}
+
+.nsb-section__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nsb-muted);
+  margin: 0 0 8px;
+}
+
+.nsb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nsb-chip {
+  appearance: none;
+  border: 1px solid var(--nsb-chip-border);
+  background: var(--nsb-chip-bg);
+  color: var(--nsb-fg);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.nsb-chip:hover:not(:disabled) {
+  border-color: var(--nsb-accent);
+}
+
+.nsb-chip[aria-pressed="true"] {
+  background: var(--nsb-accent);
+  border-color: var(--nsb-accent);
+  color: var(--nsb-accent-fg);
+  font-weight: 500;
+}
+
+.nsb-chip:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.nsb-empty {
+  font-size: 13px;
+  color: var(--nsb-muted);
+  line-height: 1.5;
+  padding: 8px 0;
+}
+
+.nsb-toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  background: var(--nsb-toast-bg);
+  color: var(--nsb-toast-fg);
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 10px 12px;
+  border-radius: 8px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.nsb-toast.nsb-toast--visible {
+  opacity: 1;
+  transform: none;
+}

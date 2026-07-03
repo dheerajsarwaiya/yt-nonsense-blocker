@@ -9,6 +9,14 @@ export interface VideoTag {
   prevalence: number;
 }
 
+// Result of a write. Fail-silent (never throws), but surfaces the server's error
+// message (e.g. the 2-vote limit) so the popup can show it in a toast.
+export interface VoteResult {
+  ok: boolean;
+  myVotes: string[];
+  error?: string;
+}
+
 function apiUrl(path: string): string {
   return `${API_BASE_URL}/api/v1${path}`;
 }
@@ -49,4 +57,47 @@ export async function getMyVotes(videoId: string): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+function toVoteResult(ok: boolean, data: unknown): VoteResult {
+  const myVotes = (data as { myVotes?: unknown })?.myVotes;
+  const error = (data as { error?: unknown })?.error;
+  return {
+    ok,
+    myVotes: Array.isArray(myVotes) ? (myVotes as string[]) : [],
+    error: typeof error === "string" ? error : undefined,
+  };
+}
+
+async function writeVote(
+  method: "POST" | "DELETE",
+  path: string,
+  videoId: string,
+  tagType: string,
+): Promise<VoteResult> {
+  try {
+    const response = await fetch(apiUrl(path), {
+      method,
+      headers: await authHeaders(),
+      body: JSON.stringify({ videoID: videoId, tagType }),
+    });
+    const data: unknown = await response.json().catch(() => ({}));
+    return toVoteResult(response.ok, data);
+  } catch {
+    return { ok: false, myVotes: [], error: "Could not reach the server." };
+  }
+}
+
+export function submitTagVote(
+  videoId: string,
+  tagType: string,
+): Promise<VoteResult> {
+  return writeVote("POST", "/submitTagVote", videoId, tagType);
+}
+
+export function removeTagVote(
+  videoId: string,
+  tagType: string,
+): Promise<VoteResult> {
+  return writeVote("DELETE", "/removeTagVote", videoId, tagType);
 }
