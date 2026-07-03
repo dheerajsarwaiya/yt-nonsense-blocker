@@ -1,9 +1,18 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import { authClient } from "@/lib/auth-client";
+import { trpc } from "@/utils/trpc";
 import { ModeToggle } from "./mode-toggle";
 import UserMenu from "./user-menu";
 
 export default function Header() {
+  const { data: session } = authClient.useSession();
+  // whoami is a protected procedure, so only ask once the user is signed in.
+  const whoami = useQuery(
+    trpc.whoami.queryOptions(undefined, { enabled: Boolean(session) }),
+  );
+
   const links = [
     { to: "/", label: "Home" },
     { to: "/dashboard", label: "Dashboard" },
@@ -20,6 +29,7 @@ export default function Header() {
               </Link>
             );
           })}
+          {whoami.data?.isAdmin ? <Link to="/admin">Admin</Link> : null}
         </nav>
         <div className="flex items-center gap-2">
           <ModeToggle />

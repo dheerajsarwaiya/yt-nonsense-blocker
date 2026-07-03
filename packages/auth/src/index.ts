@@ -17,6 +17,18 @@ export function createAuth() {
     emailAndPassword: {
       enabled: true,
     },
+    // Expose the `role` column on the session user (managed by the admin console,
+    // not settable at signup).
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "user",
+          input: false,
+        },
+      },
+    },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     advanced: {
