@@ -1,12 +1,12 @@
 {
   "extends": "@07-YT-Nonsense-blocker-extension/config/tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "outDir": "dist",
+    "noEmit": true,
     "paths": {
       "@/*": ["./src/*"]
     },
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx"
-  }
+  },
+  "exclude": ["dist", "node_modules"]
 }
