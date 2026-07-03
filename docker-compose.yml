@@ -33,16 +33,21 @@ services:
   postgres:
     image: postgres
     container_name: 07-YT-Nonsense-blocker-extension-postgres
+    # Listen on 5441 (not the default 5432) so the DB uses one consistent port
+    # host-side and inside the compose network, avoiding clashes with other
+    # local Postgres instances.
+    command: -p 5441
     environment:
       POSTGRES_DB: 07-YT-Nonsense-blocker-extension
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      PGPORT: 5441
     ports:
-      - "5441:5432"
+      - "5441:5441"
     volumes:
       - 07-YT-Nonsense-blocker-extension_postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -p 5441"]
       interval: 10s
       timeout: 5s
       retries: 5
