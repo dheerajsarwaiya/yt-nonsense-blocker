@@ -167,12 +167,23 @@ const WIDGET_STYLES = `
     from { opacity: 0; transform: translateY(-2px); }
     to { opacity: 1; transform: none; }
   }
+  /* Shorts: the metadata overlay is narrow, so wrap instead of horizontal-scroll
+     and cap the width. */
+  #${WIDGET_ID}.nsb-widget--shorts {
+    max-width: 340px;
+    margin: 8px 0 0;
+  }
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-row {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 `;
 
 interface WidgetContext {
   videoId: string;
   category: string | undefined;
   anchor: HTMLElement;
+  shorts: boolean;
   communityTags: VideoTag[];
   myVotes: Set<string>;
   panelOpen: boolean;
@@ -200,26 +211,59 @@ export function getTitleElement(): HTMLElement | null {
   return document.querySelector<HTMLElement>(TITLE_SELECTOR);
 }
 
-// The title renders asynchronously on SPA navigation, so wait for it to appear.
-export function waitForTitleElement(
+// The metadata panel of the currently-active Short (bottom-left overlay). Anchored
+// off the reliable channel-name landmark, then walked up to the metapanel that
+// wraps the channel bar + title, so we can append our widget below them.
+function getShortsAnchor(): HTMLElement | null {
+  const reel =
+    document.querySelector<HTMLElement>(
+      "ytd-reel-video-renderer[is-active]",
+    ) ?? document.querySelector<HTMLElement>("ytd-reel-video-renderer");
+  const channelName = (reel ?? document).querySelector<HTMLElement>(
+    ".ytReelChannelBarViewModelChannelName",
+  );
+  if (!channelName) return null;
+  return (
+    channelName.closest<HTMLElement>("[class*='ReelMetapanelViewModel']") ??
+    channelName.closest<HTMLElement>("[class*='ReelChannelBarViewModel']") ??
+    channelName.parentElement
+  );
+}
+
+export interface WidgetAnchor {
+  element: HTMLElement;
+  shorts: boolean;
+}
+
+function getWidgetAnchor(): WidgetAnchor | null {
+  if (location.pathname.startsWith("/shorts/")) {
+    const shortsAnchor = getShortsAnchor();
+    return shortsAnchor ? { element: shortsAnchor, shorts: true } : null;
+  }
+  const title = getTitleElement();
+  return title ? { element: title, shorts: false } : null;
+}
+
+// The anchor renders asynchronously on SPA navigation, so wait for it to appear.
+export function waitForAnchor(
   timeoutMs: number = TITLE_WAIT_TIMEOUT_MS,
-): Promise<HTMLElement | null> {
-  const existing = getTitleElement();
+): Promise<WidgetAnchor | null> {
+  const existing = getWidgetAnchor();
   if (existing) return Promise.resolve(existing);
 
   return new Promise((resolve) => {
     const observer = new MutationObserver(() => {
-      const element = getTitleElement();
-      if (!element) return;
+      const anchor = getWidgetAnchor();
+      if (!anchor) return;
       observer.disconnect();
       clearTimeout(timer);
-      resolve(element);
+      resolve(anchor);
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
     const timer = setTimeout(() => {
       observer.disconnect();
-      resolve(getTitleElement());
+      resolve(getWidgetAnchor());
     }, timeoutMs);
   });
 }
@@ -470,7 +514,13 @@ function render(): void {
   }
 
   document.getElementById(WIDGET_ID)?.remove();
-  context.anchor.insertAdjacentElement("afterend", container);
+  if (context.shorts) {
+    // Append inside the Shorts metapanel, below the channel/title.
+    container.classList.add("nsb-widget--shorts");
+    context.anchor.appendChild(container);
+  } else {
+    context.anchor.insertAdjacentElement("afterend", container);
+  }
 }
 
 async function refreshData(): Promise<void> {
@@ -493,11 +543,13 @@ export async function mountWidget(
   anchor: HTMLElement,
   videoId: string,
   category: string | undefined,
+  shorts = false,
 ): Promise<void> {
   context = {
     videoId,
     category,
     anchor,
+    shorts,
     communityTags: [],
     myVotes: new Set(),
     panelOpen: false,

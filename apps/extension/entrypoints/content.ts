@@ -1,5 +1,5 @@
 import { startThumbnailTagger } from "../utils/thumbnails";
-import { mountWidget, removeWidget, waitForTitleElement } from "../utils/widget";
+import { mountWidget, removeWidget, waitForAnchor } from "../utils/widget";
 
 // Monotonic token so a slow render from a previous video can't overwrite the
 // current one (SPA navigation can fire faster than the API + DOM settle).
@@ -48,11 +48,11 @@ async function renderWidget(): Promise<void> {
     const videoId = getVideoIdFromUrl();
     if (!videoId) return;
 
-    const titleElement = await waitForTitleElement();
+    const anchor = await waitForAnchor();
     if (generation !== renderGeneration) return; // superseded by a newer nav
-    if (!titleElement || getVideoIdFromUrl() !== videoId) return;
+    if (!anchor || getVideoIdFromUrl() !== videoId) return;
 
-    await mountWidget(titleElement, videoId, getVideoCategory());
+    await mountWidget(anchor.element, videoId, getVideoCategory(), anchor.shorts);
 
     // If navigation moved on while the widget was mounting, tear it down.
     if (generation !== renderGeneration || getVideoIdFromUrl() !== videoId) {
@@ -75,6 +75,21 @@ export default defineContentScript({
     // YouTube is a SPA; watch→watch transitions fire this instead of a reload.
     document.addEventListener("yt-navigate-finish", () => {
       void renderWidget();
+    });
+
+    // Shorts: swiping to the next Short moves the [is-active] reel and may not
+    // fire yt-navigate-finish, so re-render on that (debounced).
+    let shortsTimer: ReturnType<typeof setTimeout> | undefined;
+    new MutationObserver(() => {
+      if (shortsTimer || !location.pathname.startsWith("/shorts/")) return;
+      shortsTimer = setTimeout(() => {
+        shortsTimer = undefined;
+        void renderWidget();
+      }, 300);
+    }).observe(document.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["is-active"],
     });
 
     // Badge thumbnails across the site with community tags (fail-silent, batched).
