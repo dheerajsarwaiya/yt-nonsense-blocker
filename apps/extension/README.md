@@ -1,4 +1,4 @@
-# YouTube Non-Sense Blocker — Extension
+# NonsenseFlag — Extension
 
 A SponsorBlock-style, crowd-sourced, upvote-only extension that injects
 community-verified **context pills** under a YouTube video's title. It informs,

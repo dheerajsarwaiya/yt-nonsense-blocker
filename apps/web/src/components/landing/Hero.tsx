@@ -20,8 +20,8 @@ export function Hero() {
             className="nsb-hero__sub nsb-reveal"
             style={{ animationDelay: "160ms" }}
           >
-            NSB adds community-verified context to AI slop, deepfakes, and
-            misleading videos — right under the title. It informs. It never
+            NonsenseFlag adds community-verified context to AI slop, deepfakes,
+            and misleading videos — right under the title. It informs. It never
             blocks.
           </p>
           <div

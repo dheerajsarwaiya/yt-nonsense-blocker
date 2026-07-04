@@ -1,11 +1,15 @@
-# CLAUDE.md — YouTube Non-Sense Blocker (NSB)
+# CLAUDE.md — NonsenseFlag
+
+**NonsenseFlag** (nonsenseflag.com) is the product/brand name. "NSB" appears
+throughout the code, docs, and the `@07-YT-Nonsense-blocker-extension/*` package
+scope as internal shorthand — only user-facing surfaces use "NonsenseFlag".
 
 Operating guide for this repo. The full spec lives in
 [`docs/plans/i-want-to-build-snazzy-harbor.md`](docs/plans/i-want-to-build-snazzy-harbor.md)
 (the single source of truth for data/API contracts, consensus rules, and per-phase acceptance).
 Clean-code rules live in [`CLEAN_CODE.md`](CLEAN_CODE.md). This file is the quick reference.
 
-## What NSB is
+## What NonsenseFlag is
 
 A SponsorBlock-style, crowd-sourced, **upvote-only** consensus system. Users cast weighted
 upvotes tagging a YouTube video (e.g. `ai_voice_clone`, `fake_highlights`). When a tag's weighted

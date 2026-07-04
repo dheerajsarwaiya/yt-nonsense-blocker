@@ -8,7 +8,7 @@ export function Nav() {
       <div className="nsb-container nsb-nav__inner">
         <a href="#top" className="nsb-wordmark">
           <span className="nsb-wordmark__dot" aria-hidden="true" />
-          NSB
+          NonsenseFlag
         </a>
         <nav className="nsb-nav__links nsb-mono">
           <a href="#how">How it works</a>

@@ -6,7 +6,7 @@ export function Footer() {
       <div className="nsb-container nsb-footer__inner">
         <div className="nsb-wordmark">
           <span className="nsb-wordmark__dot" aria-hidden="true" />
-          NSB
+          NonsenseFlag
         </div>
         <nav className="nsb-footer__links nsb-mono">
           <a href="#how">How it works</a>
@@ -14,7 +14,7 @@ export function Footer() {
           <Link to="/login">Sign in</Link>
         </nav>
         <p className="nsb-footer__fine nsb-mono">
-          community context for youtube · anonymous, no tracking
+          nonsenseflag.com · anonymous, no tracking
         </p>
       </div>
     </footer>

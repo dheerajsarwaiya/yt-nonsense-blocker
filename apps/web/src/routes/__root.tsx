@@ -24,13 +24,17 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   component: RootComponent,
   head: () => ({
     meta: [
-      { title: "NSB — the context layer for YouTube" },
+      { title: "NonsenseFlag — the context layer for YouTube" },
       {
         name: "description",
         content:
           "Community-verified context labels for AI slop, deepfakes, and misleading YouTube videos. Upvote-only. It informs, it never blocks.",
       },
-      { property: "og:title", content: "NSB — the context layer for YouTube" },
+      {
+        property: "og:title",
+        content: "NonsenseFlag — the context layer for YouTube",
+      },
+      { property: "og:url", content: "https://nonsenseflag.com" },
       {
         property: "og:description",
         content:
