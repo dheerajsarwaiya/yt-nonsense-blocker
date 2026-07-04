@@ -593,6 +593,42 @@
   }
 }
 
+/* ---- prose (privacy / legal pages) --------------------------------------- */
+.nsb-prose {
+  max-width: 68ch;
+  color: var(--fg-dim);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.nsb-prose h2 {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--fg);
+  margin: 36px 0 10px;
+}
+.nsb-prose p {
+  margin: 0 0 14px;
+}
+.nsb-prose ul {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+.nsb-prose li {
+  margin: 0 0 8px;
+}
+.nsb-prose strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.nsb-prose a {
+  color: var(--indigo);
+  text-decoration: none;
+}
+.nsb-prose a:hover {
+  text-decoration: underline;
+}
+
 /* ---- focus --------------------------------------------------------------- */
 .nsb-landing a:focus-visible,
 .nsb-landing button:focus-visible {

@@ -47,11 +47,13 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   }),
 });
 
+const MARKETING_ROUTES = new Set(["/", "/privacy"]);
+
 function RootComponent() {
-  // The landing page ("/") owns its own nav + full-document scroll, so skip the
-  // app's dev header and the fixed-height grid there.
-  const isLanding = useRouterState({
-    select: (s) => s.location.pathname === "/",
+  // Marketing pages own their own nav + full-document scroll, so skip the app's
+  // dev header and the fixed-height grid there.
+  const isMarketing = useRouterState({
+    select: (s) => MARKETING_ROUTES.has(s.location.pathname),
   });
 
   return (
@@ -63,7 +65,7 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        {isLanding ? (
+        {isMarketing ? (
           <Outlet />
         ) : (
           <div className="grid grid-rows-[auto_1fr] h-svh">

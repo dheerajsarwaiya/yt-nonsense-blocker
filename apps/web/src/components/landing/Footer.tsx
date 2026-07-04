@@ -9,9 +9,9 @@ export function Footer() {
           NonsenseFlag
         </div>
         <nav className="nsb-footer__links nsb-mono">
-          <a href="#how">How it works</a>
-          <a href="#flags">What it flags</a>
-          <Link to="/login">Sign in</Link>
+          <a href="/#how">How it works</a>
+          <a href="/#flags">What it flags</a>
+          <Link to="/privacy">Privacy</Link>
         </nav>
         <p className="nsb-footer__fine nsb-mono">
           nonsenseflag.com · anonymous, no tracking

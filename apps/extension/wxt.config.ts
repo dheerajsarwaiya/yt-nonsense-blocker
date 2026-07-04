@@ -19,6 +19,12 @@ export default defineConfig({
       // script call the NonsenseFlag API cross-origin (the server also sends CORS *).
       permissions: ["storage"],
       host_permissions: [`${apiBaseUrl}/*`],
+      icons: {
+        16: "icon/16.png",
+        32: "icon/32.png",
+        48: "icon/48.png",
+        128: "icon/128.png",
+      },
     };
   },
 });
