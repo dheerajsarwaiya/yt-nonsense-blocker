@@ -7,7 +7,9 @@ let renderGeneration = 0;
 
 function getVideoIdFromUrl(): string | null {
   const videoId = new URLSearchParams(window.location.search).get("v");
-  return videoId && videoId.length > 0 ? videoId : null;
+  if (videoId && videoId.length > 0) return videoId; // /watch?v=<id>
+  const shorts = window.location.pathname.match(/^\/shorts\/([\w-]+)/);
+  return shorts?.[1] ?? null; // /shorts/<id>
 }
 
 // Best-effort YouTube category (e.g. "Music", "Sports", "News & Politics") used

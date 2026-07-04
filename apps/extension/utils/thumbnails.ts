@@ -18,6 +18,9 @@ const DEBOUNCE_MS = 350;
 const THUMB_SELECTORS = [
   "a#thumbnail[href*='watch?v=']",
   "a.yt-lockup-view-model-wiz__content-image[href*='watch?v=']",
+  // Shorts thumbnails (shelves, search, channel) link to /shorts/<id>.
+  "a#thumbnail[href*='/shorts/']",
+  "a.shortsLockupViewModelHostEndpoint[href*='/shorts/']",
 ].join(",");
 
 const BADGE_STYLES = `
@@ -72,8 +75,11 @@ function ensureStyles(): void {
 
 function videoIdFromHref(href: string): string | null {
   try {
-    const id = new URL(href, location.origin).searchParams.get("v");
-    return id && id.length > 0 ? id : null;
+    const url = new URL(href, location.origin);
+    const v = url.searchParams.get("v");
+    if (v && v.length > 0) return v; // /watch?v=<id>
+    const shorts = url.pathname.match(/^\/shorts\/([\w-]+)/);
+    return shorts?.[1] ?? null; // /shorts/<id>
   } catch {
     return null;
   }
