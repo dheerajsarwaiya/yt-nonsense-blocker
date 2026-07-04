@@ -36,6 +36,7 @@
     "db:studio": "turbo run db:studio -F @07-YT-Nonsense-blocker-extension/db",
     "db:generate": "turbo run db:generate -F @07-YT-Nonsense-blocker-extension/db",
     "db:migrate": "turbo run db:migrate -F @07-YT-Nonsense-blocker-extension/db",
+    "db:check": "turbo run db:check -F @07-YT-Nonsense-blocker-extension/db",
     "db:start": "docker compose up -d postgres",
     "db:watch": "docker compose up postgres",
     "db:stop": "docker compose stop postgres",
