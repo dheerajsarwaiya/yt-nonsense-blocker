@@ -559,3 +559,31 @@ export async function mountWidget(
   };
   await refreshData();
 }
+
+// True if the widget for `videoId` is currently in the DOM — and, on Shorts, inside
+// the active reel (so swiping to a new Short counts as "needs remount").
+export function isWidgetMountedFor(videoId: string): boolean {
+  if (context?.videoId !== videoId) return false;
+  const element = document.getElementById(WIDGET_ID);
+  if (!element?.isConnected) return false;
+  if (context.shorts) {
+    const activeReel = document.querySelector("ytd-reel-video-renderer[is-active]");
+    if (activeReel && !activeReel.contains(element)) return false;
+  }
+  return true;
+}
+
+// True if the widget already has fetched data for `videoId`, so we can re-inject
+// (via remountWidget) without another API round-trip when YouTube wipes our node.
+export function hasWidgetData(videoId: string): boolean {
+  return context?.videoId === videoId;
+}
+
+// Re-inject the already-fetched widget at `anchor` — used when YouTube re-renders
+// the Shorts overlay and removes our node, without re-fetching.
+export function remountWidget(anchor: HTMLElement, shorts: boolean): void {
+  if (!context) return;
+  context.anchor = anchor;
+  context.shorts = shorts;
+  render();
+}

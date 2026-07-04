@@ -1,5 +1,12 @@
 import { startThumbnailTagger } from "../utils/thumbnails";
-import { mountWidget, removeWidget, waitForAnchor } from "../utils/widget";
+import {
+  hasWidgetData,
+  isWidgetMountedFor,
+  mountWidget,
+  remountWidget,
+  removeWidget,
+  waitForAnchor,
+} from "../utils/widget";
 
 // Monotonic token so a slow render from a previous video can't overwrite the
 // current one (SPA navigation can fire faster than the API + DOM settle).
@@ -43,16 +50,23 @@ function getCategoryFromPlayerResponse(): string | undefined {
 async function renderWidget(): Promise<void> {
   const generation = ++renderGeneration;
   try {
-    removeWidget();
-
     const videoId = getVideoIdFromUrl();
-    if (!videoId) return;
+    if (!videoId) {
+      removeWidget();
+      return;
+    }
 
     const anchor = await waitForAnchor();
     if (generation !== renderGeneration) return; // superseded by a newer nav
     if (!anchor || getVideoIdFromUrl() !== videoId) return;
 
-    await mountWidget(anchor.element, videoId, getVideoCategory(), anchor.shorts);
+    if (hasWidgetData(videoId)) {
+      // Same video, our node was wiped or swiped — re-inject cached data, no refetch.
+      remountWidget(anchor.element, anchor.shorts);
+    } else {
+      removeWidget();
+      await mountWidget(anchor.element, videoId, getVideoCategory(), anchor.shorts);
+    }
 
     // If navigation moved on while the widget was mounting, tear it down.
     if (generation !== renderGeneration || getVideoIdFromUrl() !== videoId) {
@@ -62,6 +76,18 @@ async function renderWidget(): Promise<void> {
     // Fail-silent: never throw into YouTube or log to the user's console.
     removeWidget();
   }
+}
+
+// Keep the widget present against YouTube's multi-pass / re-rendering overlays
+// (especially Shorts). Cheap no-op when it's already mounted for the current video.
+function ensureWidget(): void {
+  const videoId = getVideoIdFromUrl();
+  if (!videoId) {
+    removeWidget();
+    return;
+  }
+  if (isWidgetMountedFor(videoId)) return;
+  void renderWidget();
 }
 
 export default defineContentScript({
@@ -77,16 +103,19 @@ export default defineContentScript({
       void renderWidget();
     });
 
-    // Shorts: swiping to the next Short moves the [is-active] reel and may not
-    // fire yt-navigate-finish, so re-render on that (debounced).
-    let shortsTimer: ReturnType<typeof setTimeout> | undefined;
+    // YouTube renders (and re-renders) the player overlay in several passes — the
+    // Shorts overlay especially rebuilds on load and on every swipe, wiping our
+    // node. A debounced keep-alive re-injects it whenever it goes missing; when it's
+    // already present this is a cheap no-op, so there's no API spam.
+    let ensureTimer: ReturnType<typeof setTimeout> | undefined;
     new MutationObserver(() => {
-      if (shortsTimer || !location.pathname.startsWith("/shorts/")) return;
-      shortsTimer = setTimeout(() => {
-        shortsTimer = undefined;
-        void renderWidget();
-      }, 300);
-    }).observe(document.documentElement, {
+      if (ensureTimer) return;
+      ensureTimer = setTimeout(() => {
+        ensureTimer = undefined;
+        ensureWidget();
+      }, 250);
+    }).observe(document.body, {
+      childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ["is-active"],
