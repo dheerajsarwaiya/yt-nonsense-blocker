@@ -1,5 +1,6 @@
-import { apiBaseUrlForMode } from "../api-config";
-
-// Base URL of the NonsenseFlag API — production host in a `wxt build`, localhost in
-// `wxt dev`. host_permissions (wxt.config.ts) is derived from the same source.
-export const API_BASE_URL: string = apiBaseUrlForMode(import.meta.env.MODE);
+// Base URL of the NonsenseFlag API. Defaults to the local dev server; a production
+// build picks up WXT_API_BASE_URL from .env.production (see package.json `build`).
+// The server's /api/v1 sends CORS `*`, so the content-script fetch reaches it whether
+// or not the host is in host_permissions.
+export const API_BASE_URL: string =
+  import.meta.env.WXT_API_BASE_URL ?? "http://localhost:3000";
