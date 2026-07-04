@@ -36,17 +36,17 @@ dark+light), **fail-silent** (never breaks YouTube), **uncluttered** (≤3 pills
 
 ## Consensus cheat-sheet (source of truth: handover §5)
 
-- **Prevalence** `P_t = V_t / V_total` — `V_t` = Σ `weight_applied` for tag *t* on a video;
+- **Prevalence** `P_t = V_t / V_total` — `V_t` = Σ `weight_applied` for tag _t_ on a video;
   `V_total` = Σ over all tags on that video.
 - **Visible** iff **`P_t > 0.30`** (strict). Return visible tags sorted by `P_t` **desc, capped 3**.
   Boundary `P_t == 0.30` is **hidden**.
 - **Weights:** `Tier0=1 · Tier1=10 · Tier2(VIP)=1000 · Tier3(Veto)=20000`. Resolved at vote time and
   **snapshotted** into `tag_votes.weight_applied`.
 - **Tier resolution (precedence):** `is_veto`→3 · else `is_vip`→2 · else (`accountAge > 7 days`
-  **AND** `accurate_votes ≥ 15`)→1 · else →0. *Accurate vote* = a voter's vote currently sitting on
+  **AND** `accurate_votes ≥ 15`)→1 · else →0. _Accurate vote_ = a voter's vote currently sitting on
   a tag whose `P_t > 0.30`.
 - **Max 2 active votes per (voter, video).** No downvotes; a 3rd vote → `400` with the exact message:
-  *"You have reached the maximum allowance of 2 active tags for this video. Please deselect a tag first."*
+  _"You have reached the maximum allowance of 2 active tags for this video. Please deselect a tag first."_
 - **Tag enum (strict — reject anything else at the API):**
   - News/Politics/Sci-Tech: `misleading_context, ai_voice_clone, fabricated_event`
   - Sports/Gaming: `ai_simulated_match, fake_highlights, clickbait_title`
@@ -81,6 +81,7 @@ Scope prefix `@07-YT-Nonsense-blocker-extension/<pkg>`; apps `server`/`web` are 
 - `packages/api` (tRPC) & `packages/auth` (better-auth) — **leave alone**.
 
 **Commands** (from repo root):
+
 - `bun install` · `bun run check-types` (typecheck all)
 - `bun run db:start` — Postgres via docker-compose · `db:stop` · `db:studio`
 - `bun run db:generate` (drizzle-kit generate) · `bun run db:migrate`
@@ -88,6 +89,7 @@ Scope prefix `@07-YT-Nonsense-blocker-extension/<pkg>`; apps `server`/`web` are 
 - `bun test` — inside a package (Bun's built-in runner; no separate config)
 
 **Env / port notes:**
+
 - `.env` for both server and drizzle lives at **`apps/server/.env`**.
 - **Postgres is on host port `5441`** (compose maps `5441:5432`) — the handover doc's `5432` is
   wrong for this repo. `DATABASE_URL=postgresql://postgres:password@localhost:5441/07-YT-Nonsense-blocker-extension`.
@@ -103,14 +105,14 @@ boundary with a zod schema** (§16a); route→repo layering; return explicit DTO
 
 ## Phase status
 
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Schema + `packages/tags` (unit tests) | ✅ done |
-| 1 | Backend consensus REST API (integration tests) | ✅ done |
-| 2 | Extension scaffold + content-script injection (WXT) | ✅ done |
-| 3 | Voting UI (now inline — see below) | ✅ done |
-| 4 | Trust tiers, promotion, VIP/Veto docs | ✅ done |
-| 5 | End-to-end verification | ✅ done |
+| Phase | Scope                                               | Status  |
+| ----- | --------------------------------------------------- | ------- |
+| 0     | Schema + `packages/tags` (unit tests)               | ✅ done |
+| 1     | Backend consensus REST API (integration tests)      | ✅ done |
+| 2     | Extension scaffold + content-script injection (WXT) | ✅ done |
+| 3     | Voting UI (now inline — see below)                  | ✅ done |
+| 4     | Trust tiers, promotion, VIP/Veto docs               | ✅ done |
+| 5     | End-to-end verification                             | ✅ done |
 
 ## Design decisions (deviations from the handover spec)
 
@@ -118,10 +120,11 @@ The handover specified a browser-action **popup** for voting (Phase 3). During
 review the user asked for on-page tagging instead, so the popup was **removed**
 and replaced by an **inline widget** (`apps/extension/utils/widget.ts`) injected
 under the video title:
+
 - A single row shows the viewer's **own votes as accent-blue `✓` pills** (always
   visible, even below 30%) and **community-consensus tags as grey `ⓘ` pills**
-  (>30%), followed by a **＋ Add context** button and a **?** help button.
-- **＋ Add context** expands a category-aware tag selector (vote/deselect inline,
+  (>30%), followed by a **＋ Add flags** button and a **?** help button.
+- **＋ Add flags** expands a category-aware tag selector (vote/deselect inline,
   max-2 message shown in-panel). **?** opens an inline help panel explaining the
   model (your votes vs community, the 30% threshold, max 2, upvote-only).
 - Pills/chips **inherit YouTube's themed text color** (a `--yt-spec-*` var did not

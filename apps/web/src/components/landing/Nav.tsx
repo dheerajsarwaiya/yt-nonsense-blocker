@@ -13,7 +13,7 @@ export function Nav() {
         <nav className="nsb-nav__links nsb-mono">
           <a href="#how">How it works</a>
           <a href="#flags">What it flags</a>
-          <Link to="/login">Sign in</Link>
+          {/* <Link to="/login">Sign in</Link> */}
         </nav>
         <a
           href={CHROME_STORE_URL}

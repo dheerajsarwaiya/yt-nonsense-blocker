@@ -11,7 +11,7 @@ import {
   type VideoTag,
 } from "./api";
 
-// The inline on-page widget: a row of community pills with a "+ Add context"
+// The inline on-page widget: a row of community pills with a "+ Add flags"
 // button next to them, plus an expandable native tag selector for voting. All
 // colors inherit YouTube's themed text color so it reads in dark and light.
 
@@ -356,7 +356,7 @@ function addButton(): HTMLButtonElement {
   button.className = "nsb-add";
   button.type = "button";
   button.disabled = context?.busy ?? false;
-  button.textContent = context?.panelOpen ? "✕ Close" : "＋ Add context";
+  button.textContent = context?.panelOpen ? "✕ Close" : "＋ Add flags";
   button.addEventListener("click", () => togglePanel());
   return button;
 }
@@ -480,7 +480,7 @@ function render(): void {
   const row = document.createElement("div");
   row.className = "nsb-row";
 
-  // One line: community consensus (grey) | your votes (blue) | Add context.
+  // One line: community consensus (grey) | your votes (blue) | Add flags.
   const myVotes = context.myVotes;
   const communityOnly = context.communityTags.filter(
     (tag) => !myVotes.has(tag.tagType),

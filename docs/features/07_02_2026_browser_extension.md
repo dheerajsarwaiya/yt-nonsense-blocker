@@ -19,7 +19,7 @@ plus an in-page tag selector for voting. Native-looking, fail-silent, uncluttere
   stale renders. Whole flow is wrapped fail-silent.
 - **Inline widget** (`utils/widget.ts`): one row under the title —
   **community pills** (grey `ⓘ`, >30% consensus) · **your votes** (accent-blue `✓`,
-  always shown, even below 30%) · **＋ Add context** (expands the native tag
+  always shown, even below 30%) · **＋ Add flags** (expands the native tag
   selector) · **?** (inline help panel). Everything stays on a single line.
 
 ## Notable design decisions
@@ -38,19 +38,23 @@ plus an in-page tag selector for voting. Native-looking, fail-silent, uncluttere
 ```bash
 cd apps/extension && bun run build   # → .output/chrome-mv3
 ```
+
 Chrome → `chrome://extensions` → Developer mode → **Load unpacked** →
 `apps/extension/.output/chrome-mv3`. (On macOS the `.output` folder is hidden —
 press ⌘⇧. in the file picker.) Use `bun run dev` for live-reload development.
 
 ## Config
+
 API base URL via `WXT_API_BASE_URL` (default `http://localhost:3000`); keep
 `host_permissions` in `wxt.config.ts` in sync.
 
 ## Key files
+
 `apps/extension/entrypoints/content.ts` · `apps/extension/utils/{identity,api,widget}.ts`
 · `apps/extension/wxt.config.ts`
 
 ## Verification (manual)
-Seed a visible tag, open the video → pills appear; ＋ Add context → vote/deselect
+
+Seed a visible tag, open the video → pills appear; ＋ Add flags → vote/deselect
 inline; hit the 2-vote limit → in-panel message; stop the backend → YouTube works
 normally with no console errors (fail-silent); check dark **and** light.

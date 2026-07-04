@@ -4,19 +4,19 @@
 
 ## Summary
 
-The **＋ Add context** selector adapts to the video's category: it always shows a
+The **＋ Add flags** selector adapts to the video's category: it always shows a
 shared **common** set, plus a **category-specific** set for recognized categories,
 and hides irrelevant tags. A politics video no longer offers sports tags.
 
 ## Behavior
 
-| Detected category | Tags offered |
-|---|---|
-| News / Politics / Sci-Tech | Common + news tags |
-| Sports / Gaming | Common + sports tags |
-| Entertainment / Music / Comedy | Common only |
-| **Anything else** (Education, Travel, …) | **Common only** |
-| Not detected | Common only |
+| Detected category                        | Tags offered         |
+| ---------------------------------------- | -------------------- |
+| News / Politics / Sci-Tech               | Common + news tags   |
+| Sports / Gaming                          | Common + sports tags |
+| Entertainment / Music / Comedy           | Common only          |
+| **Anything else** (Education, Travel, …) | **Common only**      |
+| Not detected                             | Common only          |
 
 Order: **common/popular first**, then the category-specific group. Common tags
 (`clickbait_title`, `generative_ai_slop`, `deepfake_scam`) are shared and never
@@ -36,6 +36,7 @@ repeated per category.
 ## Single source of truth for tags
 
 Tags **and their labels** live in one file: `packages/tags/src/dictionary.ts`.
+
 - Add a tag id to `COMMON_TAGS` or a `CATEGORY_TAGS` group → it flows automatically
   into `TAG_TYPES` (the API's `tagTypeSchema`) and the extension's selector.
 - `TAG_LABELS` is typed `Record<TagType, string>`, so adding a tag is a **compile
@@ -43,9 +44,11 @@ Tags **and their labels** live in one file: `packages/tags/src/dictionary.ts`.
 - No DB/migration change (tag_type is `varchar(50)`); no server code change.
 
 ## Key files
+
 `packages/tags/src/dictionary.ts` · `apps/extension/utils/widget.ts` ·
 `apps/extension/entrypoints/content.ts`
 
 ## Testing
+
 `cd packages/tags && bun test` — politics → news + common (no sports); sports →
 sports + common; music/unknown → common only; every result includes the 3 common tags.
