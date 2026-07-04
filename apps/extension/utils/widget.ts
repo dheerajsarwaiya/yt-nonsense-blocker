@@ -282,10 +282,12 @@ function communityPill(tag: VideoTag): HTMLElement {
 
 // The viewer's own vote, in the accent color — always shown, even below the 30%
 // community threshold, so voting gives immediate feedback.
-function myVotePill(tagType: string): HTMLElement {
+function myVotePill(tagType: string, widelyFlagged: boolean): HTMLElement {
   const pill = document.createElement("span");
   pill.className = "nsb-pill nsb-pill--mine";
-  pill.title = "Your vote";
+  pill.title = widelyFlagged
+    ? "Your vote · flagged by 100+ people"
+    : "Your vote";
   const icon = document.createElement("span");
   icon.className = "nsb-icon";
   icon.textContent = "✓";
@@ -430,12 +432,19 @@ function render(): void {
     (tag) => !myVotes.has(tag.tagType),
   );
   const myTags = [...myVotes];
+  // A tag you voted for can also be community-widely-flagged; surface it on your
+  // own pill's hover too (your vote renders instead of the community pill).
+  const widelyFlaggedTags = new Set(
+    context.communityTags.filter((tag) => tag.widelyFlagged).map((t) => t.tagType),
+  );
 
   for (const tag of communityOnly) row.appendChild(communityPill(tag));
   if (communityOnly.length > 0 && myTags.length > 0) {
     row.appendChild(divider());
   }
-  for (const tagType of myTags) row.appendChild(myVotePill(tagType));
+  for (const tagType of myTags) {
+    row.appendChild(myVotePill(tagType, widelyFlaggedTags.has(tagType)));
+  }
   if (communityOnly.length > 0 || myTags.length > 0) {
     row.appendChild(divider());
   }
