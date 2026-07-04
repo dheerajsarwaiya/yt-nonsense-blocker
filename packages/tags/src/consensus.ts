@@ -7,14 +7,21 @@ export const VISIBILITY_THRESHOLD = 0.3;
 // Defensive cap — the 30% rule already bounds visible tags to <= 3.
 export const MAX_VISIBLE_TAGS = 3;
 
+// A tag is "widely flagged" (a social-proof signal, shown on hover) when more than
+// this many distinct people have flagged it. Only the boolean is exposed to
+// clients — never the raw count.
+export const WIDELY_FLAGGED_THRESHOLD = 100;
+
 export interface AggRow {
   tagType: string;
   totalWeightedScore: number;
+  voteCount: number;
 }
 
 export interface TagPrevalence {
   tagType: string;
   prevalence: number;
+  widelyFlagged: boolean;
 }
 
 // P_t = V_t / V_total, where V_total is the sum of all tags' scores on the video.
@@ -24,13 +31,11 @@ export function computePrevalence(rows: AggRow[]): TagPrevalence[] {
     0,
   );
 
-  if (totalWeightedScore <= 0) {
-    return rows.map((row) => ({ tagType: row.tagType, prevalence: 0 }));
-  }
-
   return rows.map((row) => ({
     tagType: row.tagType,
-    prevalence: row.totalWeightedScore / totalWeightedScore,
+    prevalence:
+      totalWeightedScore <= 0 ? 0 : row.totalWeightedScore / totalWeightedScore,
+    widelyFlagged: row.voteCount > WIDELY_FLAGGED_THRESHOLD,
   }));
 }
 

@@ -280,6 +280,36 @@ describe("trust tiers — weight snapshotted at vote time", () => {
   });
 });
 
+describe("GET /getVideoTags — widelyFlagged (flagged by 100+)", () => {
+  it("flags tags with >100 voters, not those at/below", async () => {
+    const video = mkVideo("vid_widely");
+    // Insert aggregates directly to avoid seeding 100+ real voters.
+    await db.insert(videoTagAggregates).values([
+      {
+        videoId: video,
+        tagType: "ai_voice_clone",
+        totalWeightedScore: 200,
+        voteCount: 150,
+      },
+      {
+        videoId: video,
+        tagType: "misleading_context",
+        totalWeightedScore: 100,
+        voteCount: 50,
+      },
+    ]);
+
+    const body = (await (await getVideoTags(video)).json()) as {
+      tags: Array<{ tagType: string; widelyFlagged: boolean }>;
+    };
+    const byTag = Object.fromEntries(
+      body.tags.map((t) => [t.tagType, t.widelyFlagged]),
+    );
+    expect(byTag["ai_voice_clone"]).toBe(true);
+    expect(byTag["misleading_context"]).toBe(false);
+  });
+});
+
 describe("POST /getVideoTagsBatch (thumbnail badges)", () => {
   async function batch(videoIDs: string[]) {
     for (const id of videoIDs) usedVideos.add(id);

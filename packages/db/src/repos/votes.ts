@@ -103,6 +103,7 @@ export async function getAggregates(videoId: string): Promise<AggRow[]> {
     .select({
       tagType: videoTagAggregates.tagType,
       totalWeightedScore: videoTagAggregates.totalWeightedScore,
+      voteCount: videoTagAggregates.voteCount,
     })
     .from(videoTagAggregates)
     .where(eq(videoTagAggregates.videoId, videoId));
@@ -120,6 +121,7 @@ export async function getAggregatesForVideos(
       videoId: videoTagAggregates.videoId,
       tagType: videoTagAggregates.tagType,
       totalWeightedScore: videoTagAggregates.totalWeightedScore,
+      voteCount: videoTagAggregates.voteCount,
     })
     .from(videoTagAggregates)
     .where(inArray(videoTagAggregates.videoId, videoIds));
@@ -129,6 +131,7 @@ export async function getAggregatesForVideos(
     list.push({
       tagType: row.tagType,
       totalWeightedScore: row.totalWeightedScore,
+      voteCount: row.voteCount,
     });
     grouped.set(row.videoId, list);
   }

@@ -7,6 +7,9 @@ import { getVoterId } from "./identity";
 export interface VideoTag {
   tagType: string;
   prevalence: number;
+  // True when the tag has been flagged by 100+ people (social-proof signal shown
+  // on hover). The exact count is never sent to the client.
+  widelyFlagged?: boolean;
 }
 
 // Result of a write. Fail-silent (never throws), but surfaces the server's error

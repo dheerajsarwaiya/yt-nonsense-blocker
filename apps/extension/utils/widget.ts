@@ -267,12 +267,15 @@ function iconSpan(): HTMLElement {
   return icon;
 }
 
-function communityPill(tagType: string): HTMLElement {
+function communityPill(tag: VideoTag): HTMLElement {
   const pill = document.createElement("span");
   pill.className = "nsb-pill";
-  pill.title = "Community-verified context";
+  // Hover shows the social-proof signal when 100+ people have flagged it.
+  pill.title = tag.widelyFlagged
+    ? "Flagged by 100+ people"
+    : "Community-verified context";
   const label = document.createElement("span");
-  label.textContent = labelForTag(tagType);
+  label.textContent = labelForTag(tag.tagType);
   pill.append(iconSpan(), label);
   return pill;
 }
@@ -428,7 +431,7 @@ function render(): void {
   );
   const myTags = [...myVotes];
 
-  for (const tag of communityOnly) row.appendChild(communityPill(tag.tagType));
+  for (const tag of communityOnly) row.appendChild(communityPill(tag));
   if (communityOnly.length > 0 && myTags.length > 0) {
     row.appendChild(divider());
   }

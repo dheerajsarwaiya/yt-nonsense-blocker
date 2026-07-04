@@ -6,7 +6,9 @@ import {
   setCachedVideoTags,
 } from "../lib/cache";
 
-const sampleTags = [{ tagType: "ai_voice_clone", prevalence: 0.75 }];
+const sampleTags = [
+  { tagType: "ai_voice_clone", prevalence: 0.75, widelyFlagged: false },
+];
 
 // Probe whether a working Redis is actually reachable (REDIS_URL set + up). The
 // round-trip assertions only run when it is; everything must otherwise no-op.
