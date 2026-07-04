@@ -45,6 +45,9 @@ const BADGE_STYLES = `
   }
   .nsb-thumb-badge__i { color: #2de1c2; }
   .nsb-thumb-badge__more { opacity: 0.75; }
+  /* Red when 100+ people have flagged one of the video's tags. */
+  .nsb-thumb-badge--flagged { background: rgba(198, 27, 27, 0.95); }
+  .nsb-thumb-badge--flagged .nsb-thumb-badge__i { color: #fff; }
 `;
 
 // videoId -> visible tags (empty array = "known, no tags"). Session lifetime.
@@ -89,10 +92,15 @@ function applyBadge(anchor: HTMLElement, tags: VideoTag[]): void {
   const top = tags[0];
   if (!top) return;
 
+  const flagged = tags.some((tag) => tag.widelyFlagged);
   const badge = document.createElement("div");
-  badge.className = "nsb-thumb-badge";
+  badge.className = flagged
+    ? "nsb-thumb-badge nsb-thumb-badge--flagged"
+    : "nsb-thumb-badge";
   badge.setAttribute(BADGE_ATTR, "1");
-  badge.title = tags.map((tag) => labelForTag(tag.tagType)).join(" · ");
+  badge.title = flagged
+    ? `Flagged by 100+ people · ${tags.map((t) => labelForTag(t.tagType)).join(" · ")}`
+    : tags.map((tag) => labelForTag(tag.tagType)).join(" · ");
 
   const icon = document.createElement("span");
   icon.className = "nsb-thumb-badge__i";

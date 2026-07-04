@@ -73,6 +73,13 @@ const WIDGET_STYLES = `
     background: #065fd4;
     color: #fff;
   }
+  /* Flagged by 100+ people — red, glanceable without hovering. Defined after
+     --mine so it wins for a tag that is both yours and widely flagged. */
+  #${WIDGET_ID} .nsb-pill--flagged {
+    background: #d32f2f;
+    color: #fff;
+    border-color: transparent;
+  }
   #${WIDGET_ID} .nsb-add,
   #${WIDGET_ID} .nsb-tag {
     border-radius: 999px;
@@ -269,8 +276,8 @@ function iconSpan(): HTMLElement {
 
 function communityPill(tag: VideoTag): HTMLElement {
   const pill = document.createElement("span");
-  pill.className = "nsb-pill";
-  // Hover shows the social-proof signal when 100+ people have flagged it.
+  // Red when 100+ people have flagged it — glanceable, plus the hover text.
+  pill.className = tag.widelyFlagged ? "nsb-pill nsb-pill--flagged" : "nsb-pill";
   pill.title = tag.widelyFlagged
     ? "Flagged by 100+ people"
     : "Community-verified context";
@@ -284,7 +291,10 @@ function communityPill(tag: VideoTag): HTMLElement {
 // community threshold, so voting gives immediate feedback.
 function myVotePill(tagType: string, widelyFlagged: boolean): HTMLElement {
   const pill = document.createElement("span");
-  pill.className = "nsb-pill nsb-pill--mine";
+  // Red overrides the blue when 100+ people also flagged it; ✓ still marks it yours.
+  pill.className = widelyFlagged
+    ? "nsb-pill nsb-pill--mine nsb-pill--flagged"
+    : "nsb-pill nsb-pill--mine";
   pill.title = widelyFlagged
     ? "Your vote · flagged by 100+ people"
     : "Your vote";
