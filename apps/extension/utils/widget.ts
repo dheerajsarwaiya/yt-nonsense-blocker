@@ -177,6 +177,37 @@ const WIDGET_STYLES = `
     flex-wrap: wrap;
     overflow: visible;
   }
+  /* Shorts sits on the video overlay, not in the themed page flow — so 'color:
+     inherit' and the ultra-translucent neutral backings can't be trusted (they
+     rendered invisible in dark mode). The overlay is over video in BOTH themes,
+     so force light text with a shadow and darker, opaque-enough backings for
+     guaranteed contrast against any frame — mirroring YouTube's own Shorts text. */
+  #${WIDGET_ID}.nsb-widget--shorts {
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  }
+  /* Base (non-stateful) pills only — the blue --mine and red --flagged states
+     keep their own backgrounds (excluded so this later rule can't override them). */
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-pill:not(.nsb-pill--mine):not(.nsb-pill--flagged) {
+    background: rgba(0, 0, 0, 0.55);
+  }
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-add,
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-tag:not([aria-pressed="true"]),
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-help {
+    background: rgba(0, 0, 0, 0.5);
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-add:hover:not(:disabled),
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-tag:not([aria-pressed="true"]):hover:not(:disabled),
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-help:hover {
+    background: rgba(0, 0, 0, 0.7);
+  }
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-divider {
+    background: rgba(255, 255, 255, 0.45);
+  }
+  #${WIDGET_ID}.nsb-widget--shorts .nsb-panel {
+    background: rgba(0, 0, 0, 0.72);
+  }
 `;
 
 interface WidgetContext {
