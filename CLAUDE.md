@@ -40,6 +40,10 @@ dark+light), **fail-silent** (never breaks YouTube), **uncluttered** (≤3 pills
   `V_total` = Σ over all tags on that video.
 - **Visible** iff **`P_t > 0.30`** (strict). Return visible tags sorted by `P_t` **desc, capped 3**.
   Boundary `P_t == 0.30` is **hidden**.
+- **Widely-flagged (social proof).** `WIDELY_FLAGGED_THRESHOLD = 100`: a visible tag whose distinct
+  `vote_count > 100` returns `widelyFlagged: true` and renders **red** ("Flagged by 100+ people").
+  Display only — **never** affects visibility (weighted prevalence alone does). The raw count is
+  never sent to the client; only the boolean. See [feature doc](docs/features/07_04_2026_flagged_100plus_signal.md).
 - **Weights:** `Tier0=1 · Tier1=10 · Tier2(VIP)=1000 · Tier3(Veto)=20000`. Resolved at vote time and
   **snapshotted** into `tag_votes.weight_applied`.
 - **Tier resolution (precedence):** `is_veto`→3 · else `is_vip`→2 · else (`accountAge > 7 days`
@@ -58,10 +62,13 @@ Identity = **`X-User-ID`** header (64-char hex). Validate bodies with zod. A **d
 CORS** for `/api/v1/*` (any origin; `GET,POST,DELETE,OPTIONS`; headers `Content-Type, X-User-ID`;
 `credentials:false`) — separate from the existing `/*` cors, which stays untouched.
 
-- `GET /api/v1/getVideoTags?videoID=` → `200 {tags:[{tagType,prevalence}]}` (≤3, >0.30, desc). **Never 5xx.**
+- `GET /api/v1/getVideoTags?videoID=` → `200 {tags:[{tagType,prevalence,widelyFlagged}]}` (≤3, >0.30, desc). **Never 5xx.**
+- `POST /api/v1/getVideoTagsBatch` `{videoIDs:string[]}` (≤50, each ≤20 chars) → `200 {results:{[videoID]:[{tagType,prevalence,widelyFlagged}]}}`. **Never 5xx.** Powers thumbnail badges — 1 request/page, Redis-cached incl. empties. See [thumbnail badges doc](docs/features/07_03_2026_thumbnail_badges.md).
 - `POST /api/v1/submitTagVote` `{videoID,tagType}` → `200 {ok:true, myVotes:string[]}`; `400` on bad tag / missing header / 2-vote limit.
 - `GET /api/v1/getMyVotes?videoID=` → `200 {myVotes:string[]}` (`[]` on error).
 - `DELETE /api/v1/removeTagVote` `{videoID,tagType}` → `200 {ok:true, myVotes:string[]}`; `400` on bad input.
+
+Read endpoints are Redis-cached (fail-open) and behind a fail-open per-IP rate limit (240 req/min).
 
 ## Monorepo map & commands
 
@@ -69,8 +76,9 @@ Bun `1.3.11` workspaces (`apps/*`, `packages/*`), Turborepo, shared version pins
 Scope prefix `@07-YT-Nonsense-blocker-extension/<pkg>`; apps `server`/`web` are unscoped.
 
 - `packages/db` — Drizzle + `node-postgres`. `db` singleton from `src/index.ts` (`createDb()` injects
-  full `schema`). Schema files in `src/schema/*`, re-exported from `src/schema/index.ts`. Migrations
-  output to `src/migrations`. Repos go in `src/repos/*`.
+  full `schema`). Schema files in `src/schema/*`, re-exported from `src/schema/index.ts`. Repos go in
+  `src/repos/*`. **Two migration histories:** disposable `src/dev-migrations` (local) and canonical
+  `src/prod-migrations` (deployed, generated offline). See [CI + migrations doc](docs/features/07_04_2026_ci_and_migrations.md) and [`docs/deploy.md`](docs/deploy.md).
 - `packages/tags` — pure consensus/weights/dictionary logic, **no DB import**, unit-tested.
 - `packages/env` — typed env via t3-env + zod. **Always** read env via
   `@07-YT-Nonsense-blocker-extension/env/server`; never `process.env` in app code. Add new vars in
@@ -84,9 +92,13 @@ Scope prefix `@07-YT-Nonsense-blocker-extension/<pkg>`; apps `server`/`web` are 
 
 - `bun install` · `bun run check-types` (typecheck all)
 - `bun run db:start` — Postgres via docker-compose · `db:stop` · `db:studio`
-- `bun run db:generate` (drizzle-kit generate) · `bun run db:migrate`
+- `bun run db:generate` + `db:migrate` (local, dev-migrations) · `db:generate:prod` (offline, canonical
+  prod-migrations — **commit these**) · `db:check` (CI drift guard: fails if schema changed but no prod migration committed)
 - `bun run dev:server` — Hono API on **:3000**
 - `bun test` — inside a package (Bun's built-in runner; no separate config)
+- **Extension** (`apps/extension`): `bun run dev` (live-reload, localhost) · `bun run build` (prod build →
+  `api.nonsenseflag.com` via `.env.production`) · `bun run build:dev` (localhost) · `bun run zip` (store package)
+- **CI** (`.github/workflows/ci.yml`): typecheck + `packages/tags` tests + `db:check` on push/PR.
 
 **Env / port notes:**
 
@@ -114,6 +126,21 @@ boundary with a zod schema** (§16a); route→repo layering; return explicit DTO
 | 4     | Trust tiers, promotion, VIP/Veto docs               | ✅ done |
 | 5     | End-to-end verification                             | ✅ done |
 
+## Shipped beyond the phase plan
+
+Everything past Phase 5. One doc per feature in [`docs/features/`](docs/features/README.md);
+deployment is in [`docs/deploy.md`](docs/deploy.md).
+
+- **[Category-aware tags](docs/features/07_03_2026_category_aware_tags.md)** — common + relevant tag sets, single source of truth in `packages/tags`.
+- **[Admin console](docs/features/07_03_2026_admin_console.md)** — web UI to manage VIP/Veto voters + admin roles.
+- **[Redis read-cache](docs/features/07_03_2026_redis_read_cache.md)** — fail-open cache for read endpoints, invalidated on vote.
+- **[Thumbnail badges](docs/features/07_03_2026_thumbnail_badges.md)** — see tags on thumbnails before clicking; batch endpoint + load safeguards.
+- **[Landing page](docs/features/07_03_2026_landing_page.md)** — marketing site (Context HUD) on Vercel; `/privacy` route.
+- **[CI + per-env migrations](docs/features/07_04_2026_ci_and_migrations.md)** — GitHub Actions, `db:check` drift guard, deploy-time migrations.
+- **[Flagged-by-100+ signal](docs/features/07_04_2026_flagged_100plus_signal.md)** — red social-proof pills/badges (boolean only).
+- **[YouTube Shorts support](docs/features/07_04_2026_youtube_shorts.md)** — pills, Add flags & badges on Shorts; survives swipe re-renders.
+- **[Chrome Web Store release](docs/features/07_04_2026_chrome_web_store_release.md)** — NonsenseFlag rebrand, dev/prod API config, icons/privacy/listing.
+
 ## Design decisions (deviations from the handover spec)
 
 The handover specified a browser-action **popup** for voting (Phase 3). During
@@ -135,3 +162,7 @@ under the video title:
   (class-based, no inline style attributes — avoids page CSP issues). The
   `apps/server` typecheck uses `tsc --noEmit` (not `tsc -b`) so it doesn't emit
   test files into `dist/`, where `bun test` would otherwise re-run stale copies.
+- The same widget also renders on **Shorts** (anchored inside the reel metapanel) and,
+  because the Shorts overlay rebuilds on every swipe, a debounced keep-alive
+  MutationObserver re-injects it whenever it goes missing — see the
+  [Shorts feature doc](docs/features/07_04_2026_youtube_shorts.md).
